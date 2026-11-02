@@ -1,9 +1,10 @@
 import type { ReactNode } from 'react'
 
 export const inputCls =
-  'mt-1 w-full rounded border border-slate-400 bg-white px-3 py-2 text-slate-900 aria-[invalid=true]:border-red-600'
+  'mt-1 w-full rounded-md border border-slate-400 bg-white px-3 py-2 text-slate-900 shadow-sm aria-[invalid=true]:border-red-600'
 export const btnCls =
-  'rounded bg-brand-600 px-4 py-2 font-medium text-white hover:bg-brand-700 disabled:opacity-60'
+  'rounded-md bg-brand-600 px-4 py-2 font-medium text-white shadow-sm transition-colors hover:bg-brand-700 disabled:opacity-60'
+export const cardCls = 'rounded-xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6'
 
 export function Field({ id, label, error, children }: { id: string; label: string; error?: string; children: ReactNode }) {
   return (
@@ -23,3 +24,4 @@ export function Notice({ kind, children }: { kind: 'error' | 'success'; children
     </p>
   )
 }
+

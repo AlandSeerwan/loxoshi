@@ -5,3 +5,4 @@
 - Live RLS tests need a service-role key and are skipped by default.
 - Not yet browser-tested end to end.
 - The production bundle is over 500 kB. Code-splitting is left for the polish phase.
+

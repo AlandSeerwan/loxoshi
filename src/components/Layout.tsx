@@ -1,12 +1,31 @@
+import { useState } from 'react'
 import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom'
 import { useAuth } from '../lib/auth'
 import { supabase } from '../lib/supabase'
 
 const linkCls = ({ isActive }: { isActive: boolean }) =>
-  `rounded px-3 py-2 text-sm font-medium ${isActive ? 'bg-white/20 text-white' : 'text-blue-100 hover:bg-white/10'}`
+  `rounded-md px-3 py-2 text-sm font-medium transition-colors ${isActive ? 'bg-white/20 text-white' : 'text-blue-100 hover:bg-white/10'}`
+
+function Brand() {
+  // Put the logo file at public/ukh-logo.png. If it is missing, only the text shows.
+  const [logoOk, setLogoOk] = useState(true)
+  return (
+    <Link to="/" className="mr-4 flex items-center gap-3 text-white">
+      {logoOk && (
+        <img
+          src="/ukh-logo.png"
+          alt="UKH logo"
+          className="h-10 w-auto rounded bg-white p-1"
+          onError={() => setLogoOk(false)}
+        />
+      )}
+      <span className="text-lg font-bold tracking-tight">UKH Connect</span>
+    </Link>
+  )
+}
 
 export default function Layout() {
-  const { user } = useAuth()
+  const { user, isLeader } = useAuth()
   const navigate = useNavigate()
 
   async function logout() {
@@ -19,29 +38,31 @@ export default function Layout() {
       <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:left-2 focus:top-2 focus:bg-white focus:p-2">
         Skip to content
       </a>
-      <header className="bg-navy-900">
+      <header className="bg-gradient-to-r from-navy-900 to-navy-700 shadow">
         <nav aria-label="Main" className="mx-auto flex max-w-5xl flex-wrap items-center gap-2 px-4 py-3">
-          <Link to="/" className="mr-4 text-lg font-bold text-white">UKH Connect</Link>
+          <Brand />
           {user ? (
             <>
-              <NavLink to="/dashboard" className={linkCls}>Dashboard</NavLink>
-              <NavLink to="/profile" className={linkCls}>My profile</NavLink>
-              <button onClick={logout} className="ml-auto rounded bg-white/10 px-3 py-2 text-sm font-medium text-white hover:bg-white/20">
+              <NavLink to="/clubs" className={linkCls}>Clubs</NavLink>
+              <NavLink to="/my-clubs" className={linkCls}>My clubs</NavLink>
+              {isLeader && <NavLink to="/leader" className={linkCls}>Leader</NavLink>}
+              <NavLink to="/account" className={linkCls}>My account</NavLink>
+              <button onClick={logout} className="ml-auto rounded-md bg-white/10 px-3 py-2 text-sm font-medium text-white hover:bg-white/20">
                 Log out
               </button>
             </>
           ) : (
             <>
               <NavLink to="/about" className={linkCls}>About</NavLink>
-              <NavLink to="/login" className={`${linkCls({ isActive: false })} ml-auto`}>Log in</NavLink>
-              <Link to="/register" className="rounded bg-brand-600 px-3 py-2 text-sm font-medium text-white hover:bg-brand-700">
+              <NavLink to="/login" className={(s) => `${linkCls(s)} ml-auto`}>Log in</NavLink>
+              <Link to="/register" className="rounded-md bg-white px-3 py-2 text-sm font-semibold text-navy-900 hover:bg-blue-50">
                 Register
               </Link>
             </>
           )}
         </nav>
       </header>
-      <main id="main" className="mx-auto w-full max-w-5xl flex-1 px-4 py-8">
+      <main id="main" className="mx-auto w-full max-w-5xl flex-1 px-4 py-8 sm:py-10">
         <Outlet />
       </main>
       <footer className="border-t border-slate-200 bg-white py-4 text-center text-xs text-slate-600">

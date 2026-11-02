@@ -6,3 +6,4 @@
 - **Validation:** zod schemas in the UI for user feedback, plus CHECK constraints in the database as the real enforcement.
 
 Planned in later phases: club and study-group tables, with safe RPC functions for joining.
+

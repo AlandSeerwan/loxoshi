@@ -1,45 +1,31 @@
-import { createContext, useContext, useEffect, useState, type ReactNode } from 'react'
-import type { Session, User } from '@supabase/supabase-js'
+import { useEffect, useState, type ReactNode } from 'react'
+import type { User } from '@supabase/supabase-js'
 import { supabase } from './supabase'
+import { AuthContext } from './authContext'
 
-interface AuthState {
-  user: User | null
-  session: Session | null
-  loading: boolean
-  isAdmin: boolean
-}
-
-const AuthContext = createContext<AuthState>({ user: null, session: null, loading: true, isAdmin: false })
+export { useAuth } from './authContext'
 
 export function AuthProvider({ children }: { children: ReactNode }) {
-  const [session, setSession] = useState<Session | null>(null)
+  const [user, setUser] = useState<User | null>(null)
   const [loading, setLoading] = useState(true)
-  const [isAdmin, setIsAdmin] = useState(false)
+  const [isLeader, setIsLeader] = useState(false)
 
   useEffect(() => {
+    // Restores the saved session after a page refresh (supabase-js keeps it in localStorage).
     supabase.auth.getSession().then(({ data }) => {
-      setSession(data.session)
+      setUser(data.session?.user ?? null)
       setLoading(false)
     })
-    const { data } = supabase.auth.onAuthStateChange((_event, s) => setSession(s))
+    const { data } = supabase.auth.onAuthStateChange((_event, s) => setUser(s?.user ?? null))
     return () => data.subscription.unsubscribe()
   }, [])
 
-  // UI hint only. The database enforces real admin rights.
+  // UI hint only (shows a nav link). The database enforces what leaders can actually do.
   useEffect(() => {
-    if (!session) {
-      setIsAdmin(false)
-      return
-    }
-    supabase.rpc('is_admin').then(({ data }) => setIsAdmin(data === true))
-  }, [session])
+    if (!user) { setIsLeader(false); return }
+    supabase.from('club_leaders').select('club_id', { count: 'exact', head: true }).eq('user_id', user.id)
+      .then(({ count }) => setIsLeader((count ?? 0) > 0))
+  }, [user])
 
-  return (
-    <AuthContext.Provider value={{ user: session?.user ?? null, session, loading, isAdmin }}>
-      {children}
-    </AuthContext.Provider>
-  )
+  return <AuthContext.Provider value={{ user, loading, isLeader }}>{children}</AuthContext.Provider>
 }
-
-// eslint-disable-next-line react-refresh/only-export-components
-export const useAuth = () => useContext(AuthContext)

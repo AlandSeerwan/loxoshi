@@ -8,3 +8,4 @@ This project is built with AI assistance (Antigravity). AI generated the initial
 | SQL migration 0001 reviewed | | | |
 | RLS tests run against live project | | | |
 | Manual browser walkthrough | | | |
+

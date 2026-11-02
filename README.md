@@ -1,36 +1,29 @@
 # UKH Connect
 
-A **student prototype** (not an official University of Kurdistan Hewlêr service) for discovering clubs and organising course-based study groups.
+A **student prototype** (not an official University of Kurdistan Hewlêr service) for discovering clubs and organising study groups.
 
-**Status: Phase 1 (foundation) done.** Auth and profiles only. Clubs, study groups and dashboards come in later phases.
+**Current milestone:** a student can register, log in, save a profile (display name, department, year) and log out. Clubs and study groups are not built yet.
 
 ## Stack
-React + TypeScript + Vite + Tailwind + React Router, with Supabase (Postgres, Auth, Row Level Security). There is no custom server.
+React, TypeScript, Vite, Tailwind and React Router, with a hosted Supabase project (Postgres, Auth, Row Level Security). There is no custom server and no local Docker.
 
 ## Setup
-1. Install Node.js LTS.
-2. `npm install`
-3. Copy `.env.example` to `.env.local` and set `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY`. These are public client values. Never put a service-role key in any `VITE_` variable.
-4. **Database migration:** open the Supabase dashboard, go to SQL Editor, paste the contents of `supabase/migrations/0001_foundation.sql` and run it once.
-5. In Supabase, go to Authentication > URL Configuration and add `http://localhost:5173/**` to the Redirect URLs. This is needed for password reset.
-6. `npm run dev`
+1. Install Node.js LTS, then run `npm install`.
+2. Copy `.env.example` to `.env.local` and set `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY`. These are public client values. Never put a service-role key in any `VITE_` variable.
+3. **Database:** in the Supabase dashboard, open SQL Editor, paste `supabase/migrations/0001_foundation.sql` and run it **once**.
+4. In Supabase, go to Authentication > URL Configuration. Set the Site URL to `http://localhost:5173` and add `http://localhost:5173/**` to the Redirect URLs.
+5. Run `npm run dev` and open http://localhost:5173
 
-## Secure admin bootstrap
-There is no promotion endpoint. After registering an account, run this in the Supabase SQL editor, which is only reachable by project owners:
-
-```sql
-insert into public.admins (user_id)
-select id from auth.users where email = 'your-email@example.com';
-```
-
-## Email-domain restriction (optional)
-Disabled by default. We have not been given an approved domain. To enable it, run `insert into public.app_config values ('allowed_email_domain','<approved-domain>');`. It is enforced by a trigger on `auth.users`, so direct API signups can't bypass it.
+## Email confirmation
+The app handles both settings of the Supabase "Confirm email" option:
+- **ON:** after registering, the user sees "check your email". They can log in only after clicking the link.
+- **OFF:** the user is signed in immediately and taken to the profile form.
 
 ## Commands
 | Command | Purpose |
 |---|---|
 | `npm run dev` | Dev server |
 | `npm run build` | Typecheck and build |
-| `npm test` | Unit, component and live RLS tests |
+| `npm test` | Unit and component tests, plus live RLS tests when configured |
 
-See [docs/TESTING.md](docs/TESTING.md), [docs/PERMISSIONS.md](docs/PERMISSIONS.md), [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) and [docs/KNOWN_LIMITATIONS.md](docs/KNOWN_LIMITATIONS.md).
+See `docs/TESTING.md`, `docs/PERMISSIONS.md`, `docs/ARCHITECTURE.md` and `docs/KNOWN_LIMITATIONS.md`.

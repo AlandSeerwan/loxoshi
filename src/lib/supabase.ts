@@ -7,3 +7,4 @@ export const isConfigured = Boolean(url && key)
 
 // Public client only. Access control is enforced by RLS in the database.
 export const supabase = createClient(url ?? 'http://localhost', key ?? 'missing-key')
+

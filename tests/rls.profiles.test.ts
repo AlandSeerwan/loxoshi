@@ -1,6 +1,7 @@
-// Live RLS tests. They run ONLY when these are set in .env.local:
+// Live RLS tests against the HOSTED Supabase project. They run ONLY when .env.local has:
 //   VITE_SUPABASE_URL, VITE_SUPABASE_PUBLISHABLE_KEY, SUPABASE_SERVICE_ROLE_KEY, TEST_USER_PASSWORD
 // and migration 0001 has been applied. Otherwise they are SKIPPED (not passed).
+// The service-role key is used only to create/delete synthetic users (@example.test).
 import { createClient, type SupabaseClient } from '@supabase/supabase-js'
 
 const url = process.env.VITE_SUPABASE_URL
@@ -42,17 +43,46 @@ describe.skipIf(!live)('profiles RLS (live Supabase)', () => {
     expect(data?.display_name).toBe('Test a')
   })
 
-  it('lets a user edit their own profile', async () => {
-    const { data, error } = await a.from('profiles').update({ bio: 'hello' }).eq('id', aId).select()
+  it('lets a user edit their own permitted fields', async () => {
+    const { data, error } = await a.from('profiles')
+      .update({ display_name: 'Renamed A', year_of_study: 2 }).eq('id', aId).select()
     expect(error).toBeNull()
     expect(data).toHaveLength(1)
   })
 
   it("rejects editing another user's profile (0 rows changed)", async () => {
-    const { data } = await a.from('profiles').update({ bio: 'hacked' }).eq('id', bId).select()
+    const { data } = await a.from('profiles').update({ display_name: 'hacked' }).eq('id', bId).select()
     expect(data ?? []).toHaveLength(0)
-    const { data: row } = await b.from('profiles').select('bio').eq('id', bId).single()
-    expect(row?.bio).not.toBe('hacked')
+    const { data: row } = await b.from('profiles').select('display_name').eq('id', bId).single()
+    expect(row?.display_name).toBe('Test b')
+  })
+
+  it('can read basic fields of other profiles (needed from migration 0002 on) but never an email', async () => {
+    const { data } = await a.from('profiles').select('*').eq('id', bId).single()
+    expect(data?.display_name).toBe('Test b')
+    expect(Object.keys(data!)).not.toContain('email')
+  })
+
+  it('cannot change protected columns (id, created_at)', async () => {
+    const r1 = await a.from('profiles').update({ id: bId }).eq('id', aId)
+    expect(r1.error).not.toBeNull()
+    const r2 = await a.from('profiles').update({ created_at: '2000-01-01' }).eq('id', aId)
+    expect(r2.error).not.toBeNull()
+  })
+
+  it('cannot insert or delete profile rows directly', async () => {
+    const ins = await a.from('profiles').insert({ id: crypto.randomUUID(), display_name: 'x' })
+    expect(ins.error).not.toBeNull()
+    await a.from('profiles').delete().eq('id', aId)
+    const { data } = await a.from('profiles').select('id').eq('id', aId)
+    expect(data).toHaveLength(1)
+  })
+
+  it('rejects invalid values (database constraints)', async () => {
+    const r1 = await a.from('profiles').update({ year_of_study: 99 }).eq('id', aId)
+    expect(r1.error).not.toBeNull()
+    const r2 = await a.from('profiles').update({ display_name: '   ' }).eq('id', aId)
+    expect(r2.error).not.toBeNull()
   })
 
   it('has no email or role column in profile data', async () => {
@@ -61,22 +91,17 @@ describe.skipIf(!live)('profiles RLS (live Supabase)', () => {
     expect(Object.keys(data!)).not.toContain('role')
   })
 
-  it('prevents self-assigning admin', async () => {
-    const { error } = await a.from('admins').insert({ user_id: aId })
-    expect(error).not.toBeNull()
-    const { data } = await a.rpc('is_admin')
-    expect(data).toBe(false)
-  })
-
-  it("prevents writing another user's interests", async () => {
-    const { data: ints } = await a.from('interests').select('id').limit(1)
-    const { error } = await a.from('profile_interests').insert({ profile_id: bId, interest_id: ints![0].id })
-    expect(error).not.toBeNull()
-  })
-
-  it('denies anonymous access to profiles', async () => {
+  it('denies anonymous access to profiles and departments', async () => {
     const anonClient = createClient(url!, anon!, { auth: { persistSession: false } })
-    const { data, error } = await anonClient.from('profiles').select('id')
-    expect(error !== null || (data ?? []).length === 0).toBe(true)
+    for (const t of ['profiles', 'departments']) {
+      const { data, error } = await anonClient.from(t).select('*')
+      expect(error !== null || (data ?? []).length === 0).toBe(true)
+    }
+  })
+
+  it('does not allow clients to edit departments', async () => {
+    await a.from('departments').insert({ name: 'Hacked dept' })
+    const { data } = await admin.from('departments').select('id').eq('name', 'Hacked dept')
+    expect(data ?? []).toHaveLength(0)
   })
 })

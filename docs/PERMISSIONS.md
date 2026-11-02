@@ -1,13 +1,16 @@
-# Permissions (Phase 1 entities)
+# Permissions (milestone 1: accounts and profiles)
 
 | Entity | Read | Insert | Update | Delete |
 |---|---|---|---|---|
-| profiles | Signed-in (no email, no role column) | Automatic trigger on signup | Own row; only display_name, department_id, year_of_study and bio (column grants) | Cascade from auth only |
-| profile_interests / student_courses | Signed-in | Own rows only | n/a | Own rows only |
-| departments / interests / courses | Signed-in | Admin | Admin | Admin |
-| admins | Admin | SQL editor only | SQL editor only | SQL editor only |
-| app_config | Admin | SQL editor only | SQL editor only | SQL editor only |
+| profiles | Own row only | Nobody (created by the signup trigger) | Own row; only `display_name`, `department_id`, `year_of_study` | Nobody (removed only if the auth account is deleted) |
+| departments | Any signed-in user | Nobody via API | Nobody via API | Nobody via API |
 
-**How it is enforced:** every policy compares the row owner to `auth.uid()`. The `anon` role has all privileges revoked. `profiles` has no role field, and `admins` has no client write policy, so self-promotion is impossible. `is_admin()` is `security definer` with an empty `search_path`, so policies don't recurse.
+`anon` (not signed in) has no access to either table.
 
-Later phases will extend this document.
+**How it is enforced**
+- RLS policies compare the row `id` to `auth.uid()`, so one user can't read or change another user's row.
+- Column-level `GRANT UPDATE` limits edits to three fields. `id`, `created_at` and `updated_at` can't be changed by clients.
+- `profiles` has no email or role column. Email and password live only in Supabase Auth.
+- The signup trigger `handle_new_user` is `SECURITY DEFINER` with an empty `search_path`. It inserts only the new user's own id, and execute rights are revoked from everyone.
+
+Later milestones will extend this document (admin, clubs, study groups).

@@ -4,9 +4,13 @@ import { ProtectedRoute } from './components/ProtectedRoute'
 import Landing from './pages/Landing'
 import About from './pages/About'
 import { Login, Register, ForgotPassword, UpdatePassword } from './pages/AuthPages'
-import Dashboard from './pages/Dashboard'
-import Profile from './pages/Profile'
+import Account from './pages/Account'
 import EditProfile from './pages/EditProfile'
+import Clubs from './pages/Clubs'
+import ClubDetail from './pages/ClubDetail'
+import MyClubs from './pages/MyClubs'
+import LeaderDashboard from './pages/LeaderDashboard'
+import AccessDenied from './pages/AccessDenied'
 
 function NotFound() {
   return (
@@ -27,9 +31,13 @@ export default function App() {
         <Route path="/register" element={<Register />} />
         <Route path="/forgot-password" element={<ForgotPassword />} />
         <Route path="/update-password" element={<UpdatePassword />} />
-        <Route path="/dashboard" element={<ProtectedRoute><Dashboard /></ProtectedRoute>} />
-        <Route path="/profile" element={<ProtectedRoute><Profile /></ProtectedRoute>} />
-        <Route path="/profile/edit" element={<ProtectedRoute><EditProfile /></ProtectedRoute>} />
+        <Route path="/account" element={<ProtectedRoute><Account /></ProtectedRoute>} />
+        <Route path="/account/edit" element={<ProtectedRoute><EditProfile /></ProtectedRoute>} />
+        <Route path="/clubs" element={<ProtectedRoute><Clubs /></ProtectedRoute>} />
+        <Route path="/clubs/:id" element={<ProtectedRoute><ClubDetail /></ProtectedRoute>} />
+        <Route path="/my-clubs" element={<ProtectedRoute><MyClubs /></ProtectedRoute>} />
+        <Route path="/leader" element={<ProtectedRoute><LeaderDashboard /></ProtectedRoute>} />
+        <Route path="/access-denied" element={<AccessDenied />} />
         <Route path="*" element={<NotFound />} />
       </Route>
     </Routes>

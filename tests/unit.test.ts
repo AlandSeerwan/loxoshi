@@ -14,10 +14,11 @@ describe('validation schemas', () => {
     const r = registerSchema.safeParse({ displayName: 'A', email: 'nope', password: 'short' })
     expect(r.success).toBe(false)
   })
-  it('rejects overlong bio and out-of-range year', () => {
-    const base = { displayName: 'A', departmentId: null, interestIds: [], courseIds: [] }
-    expect(profileSchema.safeParse({ ...base, yearOfStudy: 9, bio: '' }).success).toBe(false)
-    expect(profileSchema.safeParse({ ...base, yearOfStudy: 2, bio: 'x'.repeat(301) }).success).toBe(false)
-    expect(profileSchema.safeParse({ ...base, yearOfStudy: 2, bio: 'ok' }).success).toBe(true)
+  it('rejects out-of-range year and empty name', () => {
+    const base = { displayName: 'A', departmentId: null }
+    expect(profileSchema.safeParse({ ...base, yearOfStudy: 9 }).success).toBe(false)
+    expect(profileSchema.safeParse({ ...base, displayName: '  ', yearOfStudy: 2 }).success).toBe(false)
+    expect(profileSchema.safeParse({ ...base, yearOfStudy: 2 }).success).toBe(true)
   })
 })
+

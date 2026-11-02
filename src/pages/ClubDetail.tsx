@@ -1,0 +1,531 @@
+import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { Link, useParams } from "react-router-dom";
+import { Loading } from "../components/ProtectedRoute";
+import { JoinLeaveButton, StatusBadge } from "../components/clubs";
+import { Field, Notice, btnCls, inputCls } from "../components/ui";
+import {
+  createAnnouncement,
+  deleteAnnouncement,
+  errorMessage,
+  fetchAnnouncements,
+  fetchLeaders,
+  fetchMembers,
+  removeMember,
+  updateAnnouncement,
+  updateDescription,
+  type Announcement,
+  type Club,
+  type Person,
+} from "../lib/clubs";
+import { announcementSchema, clubDescriptionSchema } from "../lib/schemas";
+import { formatBaghdad } from "../lib/time";
+import { useClubs } from "../lib/useClubs";
+
+const secondaryBtn =
+  "rounded-md border border-slate-400 bg-white px-3 py-1.5 text-sm font-medium hover:bg-slate-100 disabled:opacity-60";
+
+function firstErrors(issues: { path: PropertyKey[]; message: string }[]) {
+  const out: Record<string, string> = {};
+  for (const i of issues) out[String(i.path[0])] ??= i.message;
+  return out;
+}
+
+/** Announcement text is plain text: React escapes it, and whitespace-pre-wrap keeps line breaks. */
+function AnnouncementItem({
+  a,
+  canManage,
+  onChanged,
+}: {
+  a: Announcement;
+  canManage: boolean;
+  onChanged: () => void;
+}) {
+  const [mode, setMode] = useState<"view" | "edit" | "confirm">("view");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const [errors, setErrors] = useState<Record<string, string>>({});
+
+  async function save(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const fd = new FormData(e.currentTarget);
+    const parsed = announcementSchema.safeParse({
+      title: fd.get("title"),
+      body: fd.get("body"),
+    });
+    if (!parsed.success) return setErrors(firstErrors(parsed.error.issues));
+    setErrors({});
+    setError("");
+    setBusy(true);
+    try {
+      await updateAnnouncement(a.id, parsed.data.title, parsed.data.body);
+      setMode("view");
+      onChanged();
+    } catch {
+      setError("Could not save. You may no longer have permission.");
+    } finally {
+      setBusy(false);
+    }
+  }
+  async function remove() {
+    setBusy(true);
+    setError("");
+    try {
+      await deleteAnnouncement(a.id);
+      onChanged();
+    } catch {
+      setError("Could not delete. You may no longer have permission.");
+      setBusy(false);
+    }
+  }
+
+  if (mode === "edit") {
+    return (
+      <li className="rounded-lg border border-slate-200 bg-white p-4">
+        {error && <Notice kind="error">{error}</Notice>}
+        <form onSubmit={save} noValidate>
+          <Field id={`t-${a.id}`} label="Title" error={errors.title}>
+            <input
+              id={`t-${a.id}`}
+              name="title"
+              defaultValue={a.title}
+              maxLength={120}
+              className={inputCls}
+              aria-invalid={!!errors.title}
+            />
+          </Field>
+          <Field id={`b-${a.id}`} label="Text" error={errors.body}>
+            <textarea
+              id={`b-${a.id}`}
+              name="body"
+              rows={4}
+              defaultValue={a.body}
+              className={inputCls}
+              aria-invalid={!!errors.body}
+            />
+          </Field>
+          <div className="flex gap-2">
+            <button className={btnCls} disabled={busy}>
+              {busy ? "Saving…" : "Save changes"}
+            </button>
+            <button
+              type="button"
+              className={secondaryBtn}
+              onClick={() => setMode("view")}
+            >
+              Cancel
+            </button>
+          </div>
+        </form>
+      </li>
+    );
+  }
+
+  return (
+    <li className="rounded-lg border border-slate-200 bg-white p-4">
+      <h3 className="font-semibold">{a.title}</h3>
+      <p className="mt-1 text-xs text-slate-600">
+        {a.profiles?.display_name ?? "A leader"} · {formatBaghdad(a.created_at)}
+        {a.updated_at !== a.created_at && " · edited"}
+      </p>
+      <p className="mt-2 whitespace-pre-wrap break-words text-sm">{a.body}</p>
+      {error && (
+        <p role="alert" className="mt-2 text-sm text-red-700">
+          Error: {error}
+        </p>
+      )}
+      {canManage && mode === "view" && (
+        <div className="mt-3 flex gap-2">
+          <button
+            className={secondaryBtn}
+            onClick={() => setMode("edit")}
+            aria-label={`Edit announcement: ${a.title}`}
+          >
+            Edit
+          </button>
+          <button
+            className={secondaryBtn}
+            onClick={() => setMode("confirm")}
+            aria-label={`Delete announcement: ${a.title}`}
+          >
+            Delete
+          </button>
+        </div>
+      )}
+      {mode === "confirm" && (
+        <div
+          role="alertdialog"
+          aria-label="Confirm deletion"
+          className="mt-3 rounded border border-red-300 bg-red-50 p-3 text-sm"
+        >
+          <p>Delete this announcement permanently?</p>
+          <div className="mt-2 flex gap-2">
+            <button
+              className="rounded-md bg-red-700 px-3 py-1.5 font-medium text-white disabled:opacity-60"
+              onClick={remove}
+              disabled={busy}
+            >
+              {busy ? "Deleting…" : "Yes, delete"}
+            </button>
+            <button className={secondaryBtn} onClick={() => setMode("view")}>
+              Cancel
+            </button>
+          </div>
+        </div>
+      )}
+    </li>
+  );
+}
+
+function Announcements({ club }: { club: Club }) {
+  const [items, setItems] = useState<Announcement[] | null>(null);
+  const [error, setError] = useState("");
+  const load = useCallback(() => {
+    fetchAnnouncements(club.id)
+      .then(setItems)
+      .catch(() => setError("Could not load announcements."));
+  }, [club.id]);
+  useEffect(load, [load]);
+
+  return (
+    <section aria-labelledby="ann-h" className="mt-8">
+      <h2 id="ann-h" className="text-xl font-semibold">
+        Announcements
+      </h2>
+      {error && <Notice kind="error">{error}</Notice>}
+      {!items && !error && <Loading label="Loading announcements…" />}
+      {items && items.length === 0 && (
+        <p className="mt-3 rounded-lg border border-dashed border-slate-300 bg-white p-4 text-sm">
+          No announcements yet.{club.is_leader && " Post the first one below."}
+        </p>
+      )}
+      {items && items.length > 0 && (
+        <ul className="mt-3 space-y-3">
+          {items.map((a) => (
+            <AnnouncementItem
+              key={a.id}
+              a={a}
+              canManage={club.is_leader}
+              onChanged={load}
+            />
+          ))}
+        </ul>
+      )}
+      {club.is_leader && !club.archived_at && (
+        <NewAnnouncement clubId={club.id} onPosted={load} />
+      )}
+    </section>
+  );
+}
+
+function NewAnnouncement({
+  clubId,
+  onPosted,
+}: {
+  clubId: string;
+  onPosted: () => void;
+}) {
+  const [errors, setErrors] = useState<Record<string, string>>({});
+  const [formError, setFormError] = useState("");
+  const [ok, setOk] = useState(false);
+  const [busy, setBusy] = useState(false);
+
+  async function submit(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const form = e.currentTarget;
+    const fd = new FormData(form);
+    const parsed = announcementSchema.safeParse({
+      title: fd.get("title"),
+      body: fd.get("body"),
+    });
+    if (!parsed.success) return setErrors(firstErrors(parsed.error.issues));
+    setErrors({});
+    setFormError("");
+    setOk(false);
+    setBusy(true);
+    try {
+      await createAnnouncement(clubId, parsed.data.title, parsed.data.body);
+      form.reset();
+      setOk(true);
+      onPosted();
+    } catch {
+      setFormError(
+        "Could not publish. You may not have permission for this club.",
+      );
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <form
+      onSubmit={submit}
+      noValidate
+      className="mt-6 rounded-xl border border-slate-200 bg-white p-5 shadow-sm"
+    >
+      <h3 className="mb-3 font-semibold">Post an announcement (plain text)</h3>
+      {formError && <Notice kind="error">{formError}</Notice>}
+      {ok && <Notice kind="success">Announcement published.</Notice>}
+      <Field id="a-title" label="Title" error={errors.title}>
+        <input
+          id="a-title"
+          name="title"
+          maxLength={120}
+          className={inputCls}
+          aria-invalid={!!errors.title}
+        />
+      </Field>
+      <Field id="a-body" label="Text" error={errors.body}>
+        <textarea
+          id="a-body"
+          name="body"
+          rows={4}
+          className={inputCls}
+          aria-invalid={!!errors.body}
+        />
+      </Field>
+      <button className={btnCls} disabled={busy}>
+        {busy ? "Publishing…" : "Publish"}
+      </button>
+    </form>
+  );
+}
+
+function EditDescription({
+  club,
+  onSaved,
+}: {
+  club: Club;
+  onSaved: () => void;
+}) {
+  const [errors, setErrors] = useState<Record<string, string>>({});
+  const [formError, setFormError] = useState("");
+  const [ok, setOk] = useState(false);
+  const [busy, setBusy] = useState(false);
+
+  async function submit(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const fd = new FormData(e.currentTarget);
+    const parsed = clubDescriptionSchema.safeParse({
+      short: fd.get("short"),
+      description: fd.get("description"),
+    });
+    if (!parsed.success) return setErrors(firstErrors(parsed.error.issues));
+    setErrors({});
+    setFormError("");
+    setOk(false);
+    setBusy(true);
+    try {
+      await updateDescription(
+        club.id,
+        parsed.data.short,
+        parsed.data.description,
+      );
+      setOk(true);
+      onSaved();
+    } catch (err) {
+      setFormError(errorMessage(err, "Could not save the description."));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <form
+      onSubmit={submit}
+      noValidate
+      className="mt-4 rounded-xl border border-slate-200 bg-white p-5 shadow-sm"
+    >
+      <h3 className="mb-3 font-semibold">Edit club description</h3>
+      {formError && <Notice kind="error">{formError}</Notice>}
+      {ok && <Notice kind="success">Description saved.</Notice>}
+      <Field
+        id="short"
+        label="Short description (max 160 characters)"
+        error={errors.short}
+      >
+        <input
+          id="short"
+          name="short"
+          defaultValue={club.short_description}
+          maxLength={160}
+          className={inputCls}
+          aria-invalid={!!errors.short}
+        />
+      </Field>
+      <Field
+        id="description"
+        label="Full description (max 2000 characters)"
+        error={errors.description}
+      >
+        <textarea
+          id="description"
+          name="description"
+          rows={5}
+          defaultValue={club.description}
+          className={inputCls}
+          aria-invalid={!!errors.description}
+        />
+      </Field>
+      <button className={btnCls} disabled={busy}>
+        {busy ? "Saving…" : "Save description"}
+      </button>
+    </form>
+  );
+}
+
+function Members({ club, onChanged }: { club: Club; onChanged: () => void }) {
+  const [people, setPeople] = useState<Person[] | null>(null);
+  const [error, setError] = useState("");
+  const [busyId, setBusyId] = useState("");
+  const load = useCallback(() => {
+    fetchMembers(club.id)
+      .then(setPeople)
+      .catch(() => setError("Could not load members."));
+  }, [club.id]);
+  useEffect(load, [load]);
+
+  async function remove(p: Person) {
+    setBusyId(p.user_id);
+    setError("");
+    try {
+      await removeMember(club.id, p.user_id);
+      load();
+      onChanged();
+    } catch (e) {
+      setError(errorMessage(e, "Could not remove this member."));
+    } finally {
+      setBusyId("");
+    }
+  }
+
+  return (
+    <section
+      aria-labelledby="mem-h"
+      className="mt-4 rounded-xl border border-slate-200 bg-white p-5 shadow-sm"
+    >
+      <h3 id="mem-h" className="font-semibold">
+        Members
+      </h3>
+      {error && <Notice kind="error">{error}</Notice>}
+      {!people && !error && <Loading label="Loading members…" />}
+      {people && (
+        <ul className="mt-2 divide-y divide-slate-100">
+          {people.map((p) => (
+            <li
+              key={p.user_id}
+              className="flex items-center justify-between gap-2 py-2 text-sm"
+            >
+              <span>
+                {p.display_name}
+                {p.is_leader && " (leader)"}
+              </span>
+              {p.is_leader ? (
+                <span className="text-xs text-slate-600">
+                  Only an administrator can change leaders
+                </span>
+              ) : (
+                <button
+                  className={secondaryBtn}
+                  disabled={busyId === p.user_id}
+                  onClick={() => remove(p)}
+                  aria-label={`Remove ${p.display_name} from the club`}
+                >
+                  {busyId === p.user_id ? "Removing…" : "Remove"}
+                </button>
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  );
+}
+
+export default function ClubDetail() {
+  const { id } = useParams();
+  const { clubs, error, reload } = useClubs();
+  const [leaders, setLeaders] = useState<Person[]>([]);
+
+  useEffect(() => {
+    if (id)
+      fetchLeaders(id)
+        .then(setLeaders)
+        .catch(() => setLeaders([]));
+  }, [id, clubs]);
+
+  if (error) {
+    return (
+      <div>
+        <Notice kind="error">{error}</Notice>
+        <button className={btnCls} onClick={reload}>
+          Try again
+        </button>
+      </div>
+    );
+  }
+  if (!clubs) return <Loading label="Loading club…" />;
+  const club = clubs.find((c) => c.id === id);
+  if (!club) {
+    return (
+      <div>
+        <h1 className="text-2xl font-bold">Club not found</h1>
+        <p className="mt-2">
+          It may not exist, or it may be archived.{" "}
+          <Link to="/clubs" className="underline">
+            Back to clubs
+          </Link>
+        </p>
+      </div>
+    );
+  }
+
+  return (
+    <div>
+      <Link to="/clubs" className="text-sm underline">
+        ← All clubs
+      </Link>
+      <header className="mt-3 rounded-2xl bg-white p-5 shadow-sm sm:p-6">
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="rounded-full bg-blue-100 px-2 py-0.5 text-xs font-medium text-blue-900">
+            {club.category}
+          </span>
+          <StatusBadge club={club} />
+        </div>
+        <h1 className="mt-2 text-3xl font-bold text-navy-900">{club.name}</h1>
+        <p className="mt-3 whitespace-pre-wrap text-slate-800">
+          {club.description || club.short_description || "No description yet."}
+        </p>
+        <p className="mt-3 text-sm text-slate-600">
+          {club.member_count} {club.member_count === 1 ? "member" : "members"} ·{" "}
+          Leaders:{" "}
+          {leaders.length
+            ? leaders.map((l) => l.display_name).join(", ")
+            : "none assigned yet"}
+        </p>
+        <div className="mt-4">
+          <JoinLeaveButton club={club} onChanged={reload} />
+        </div>
+      </header>
+
+      {club.is_member ? (
+        <Announcements club={club} />
+      ) : (
+        <p className="mt-8 rounded-lg border border-dashed border-slate-300 bg-white p-4 text-sm">
+          {club.archived_at
+            ? "This club is archived."
+            : "Join this club to read its announcements."}
+        </p>
+      )}
+
+      {club.is_leader && (
+        <section aria-labelledby="mgr-h" className="mt-8">
+          <h2 id="mgr-h" className="text-xl font-semibold">
+            Leader controls
+          </h2>
+          <EditDescription club={club} onSaved={reload} />
+          <Members club={club} onChanged={reload} />
+        </section>
+      )}
+    </div>
+  );
+}

@@ -19,3 +19,4 @@ describe('Login form', () => {
     expect(screen.getByLabelText('Email')).toHaveAttribute('aria-invalid', 'true')
   })
 })
+

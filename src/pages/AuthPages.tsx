@@ -30,7 +30,7 @@ export function Login() {
   const nav = useNavigate()
   const loc = useLocation()
   const { user } = useAuth()
-  const from = (loc.state as { from?: string } | null)?.from ?? '/dashboard'
+  const from = (loc.state as { from?: string } | null)?.from ?? '/account'
 
   async function onSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault()
@@ -50,10 +50,10 @@ export function Login() {
   }
 
   return (
-    <div className="mx-auto max-w-sm">
+    <div className="mx-auto max-w-sm rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
       <h1 className="mb-4 text-2xl font-bold">Log in</h1>
       <ConfigWarning />
-      {user && <Notice kind="success">You are already signed in. <Link className="underline" to="/dashboard">Go to dashboard</Link></Notice>}
+      {user && <Notice kind="success">You are already signed in. <Link className="underline" to="/account">Go to your account</Link></Notice>}
       {f.formError && <Notice kind="error">{f.formError}</Notice>}
       <form onSubmit={onSubmit} noValidate>
         <Field id="email" label="Email" error={f.errors.email}>
@@ -87,16 +87,25 @@ export function Register() {
     const { data, error } = await supabase.auth.signUp({
       email: parsed.data.email,
       password: parsed.data.password,
-      options: { data: { display_name: parsed.data.displayName } },
+      options: {
+        data: { display_name: parsed.data.displayName },
+        emailRedirectTo: `${window.location.origin}/login`,
+      },
     })
     f.setBusy(false)
     if (error) return f.setFormError(error.message)
-    if (data.session) nav('/profile/edit', { replace: true })
-    else f.setInfo('Account created. Check your email for a verification link, then log in.')
+    // Supabase returns a user with no identities when the email is already registered.
+    if (data.user && data.user.identities?.length === 0) {
+      return f.setFormError('That email may already be registered. Try logging in or resetting your password.')
+    }
+    // Session present => email confirmation is OFF in the Supabase project.
+    if (data.session) nav('/account/edit', { replace: true })
+    // No session => confirmation is ON: the user must click the emailed link first.
+    else f.setInfo('Account created. Check your email for a confirmation link, then log in.')
   }
 
   return (
-    <div className="mx-auto max-w-sm">
+    <div className="mx-auto max-w-sm rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
       <h1 className="mb-4 text-2xl font-bold">Create an account</h1>
       <ConfigWarning />
       {f.formError && <Notice kind="error">{f.formError}</Notice>}
@@ -136,7 +145,7 @@ export function ForgotPassword() {
   }
 
   return (
-    <div className="mx-auto max-w-sm">
+    <div className="mx-auto max-w-sm rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
       <h1 className="mb-4 text-2xl font-bold">Reset password</h1>
       {f.formError && <Notice kind="error">{f.formError}</Notice>}
       {f.info && <Notice kind="success">{f.info}</Notice>}
@@ -164,19 +173,19 @@ export function UpdatePassword() {
     const { error } = await supabase.auth.updateUser({ password: pw })
     f.setBusy(false)
     if (error) return f.setFormError(error.message)
-    nav('/dashboard', { replace: true })
+    nav('/account', { replace: true })
   }
 
   if (!loading && !user) {
     return (
-      <div className="mx-auto max-w-sm">
+      <div className="mx-auto max-w-sm rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
         <Notice kind="error">This reset link is invalid or has expired.</Notice>
         <Link className="underline" to="/forgot-password">Request a new link</Link>
       </div>
     )
   }
   return (
-    <div className="mx-auto max-w-sm">
+    <div className="mx-auto max-w-sm rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
       <h1 className="mb-4 text-2xl font-bold">Choose a new password</h1>
       {f.formError && <Notice kind="error">{f.formError}</Notice>}
       <form onSubmit={onSubmit} noValidate>
@@ -188,3 +197,4 @@ export function UpdatePassword() {
     </div>
   )
 }
+
