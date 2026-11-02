@@ -108,3 +108,4 @@ end $$;
 
 revoke all on function public.admin_create_club(text, text, text, text), public.admin_set_club_archived(uuid, boolean) from public, anon;
 grant execute on function public.admin_create_club(text, text, text, text), public.admin_set_club_archived(uuid, boolean) to authenticated;
+

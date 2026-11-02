@@ -1,19 +1,25 @@
 @import 'tailwindcss';
 
 @theme {
-  --color-navy-900: #0f2347;
-  --color-navy-700: #1b3a73;
+  --color-navy-950: #071328;
+  --color-navy-900: #0b1a36;
+  --color-navy-800: #12264c;
+  --color-navy-700: #1b376b;
+  --color-brand-500: #3b82f6;
   --color-brand-600: #2563eb;
   --color-brand-700: #1d4ed8;
+  --color-brand-800: #1e40af;
 }
 
 :focus-visible {
-  outline: 3px solid #f59e0b;
+  outline: 2px solid #3b82f6;
   outline-offset: 2px;
 }
 
 body {
-  @apply bg-slate-50 text-slate-900 antialiased;
-  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  @apply bg-slate-50 text-slate-900 antialiased selection:bg-brand-500/20 selection:text-brand-700;
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+  background-image: radial-gradient(at 100% 0%, rgba(37, 99, 235, 0.03) 0px, transparent 50%),
+                    radial-gradient(at 0% 100%, rgba(15, 23, 42, 0.02) 0px, transparent 50%);
+  background-attachment: fixed;
 }
-

@@ -131,3 +131,4 @@ describe('studyGroupSchema validation', () => {
     expect(studyGroupSchema.safeParse({ ...base, title: 'Physics Prep', topic: 'Physics', location: '  ' }).success).toBe(false)
   })
 })
+

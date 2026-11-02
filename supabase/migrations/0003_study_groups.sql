@@ -369,3 +369,4 @@ create policy "members and admins read participants"
 ------------------------------------------------------------------
 revoke all on public.study_groups, public.study_group_members from anon, authenticated;
 grant select on public.study_groups, public.study_group_members to authenticated;
+

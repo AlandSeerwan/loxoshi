@@ -96,3 +96,4 @@ begin
 
   raise notice 'Sample study groups created successfully.';
 end $$;
+

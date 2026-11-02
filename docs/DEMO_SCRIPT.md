@@ -83,3 +83,4 @@ This walkthrough script guides the university team or evaluators through a compl
    - Inspect the real system counts (total registered students, active clubs, active study sessions, announcements). No fake analytics.
    - Demonstrate creating a new club or archiving an inactive club.
    - Demonstrate assigning a student as a club leader.
+
