@@ -5,8 +5,14 @@ export interface AuthState {
   user: User | null
   loading: boolean
   isLeader: boolean
+  isAdmin: boolean
 }
 
-export const AuthContext = createContext<AuthState>({ user: null, loading: true, isLeader: false })
+export const AuthContext = createContext<AuthState>({
+  user: null,
+  loading: true,
+  isLeader: false,
+  isAdmin: false,
+})
 export const useAuth = () => useContext(AuthContext)
 

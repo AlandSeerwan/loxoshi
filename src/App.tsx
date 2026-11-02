@@ -3,6 +3,8 @@ import Layout from './components/Layout'
 import { ProtectedRoute } from './components/ProtectedRoute'
 import Landing from './pages/Landing'
 import About from './pages/About'
+import Dashboard from './pages/Dashboard'
+import AdminDashboard from './pages/AdminDashboard'
 import { Login, Register, ForgotPassword, UpdatePassword } from './pages/AuthPages'
 import Account from './pages/Account'
 import EditProfile from './pages/EditProfile'
@@ -35,6 +37,7 @@ export default function App() {
         <Route path="/register" element={<Register />} />
         <Route path="/forgot-password" element={<ForgotPassword />} />
         <Route path="/update-password" element={<UpdatePassword />} />
+        <Route path="/dashboard" element={<ProtectedRoute><Dashboard /></ProtectedRoute>} />
         <Route path="/account" element={<ProtectedRoute><Account /></ProtectedRoute>} />
         <Route path="/account/edit" element={<ProtectedRoute><EditProfile /></ProtectedRoute>} />
         <Route path="/clubs" element={<ProtectedRoute><Clubs /></ProtectedRoute>} />
@@ -45,6 +48,7 @@ export default function App() {
         <Route path="/study-groups/:id" element={<ProtectedRoute><StudyGroupDetail /></ProtectedRoute>} />
         <Route path="/my-study-groups" element={<ProtectedRoute><MyStudyGroups /></ProtectedRoute>} />
         <Route path="/leader" element={<ProtectedRoute><LeaderDashboard /></ProtectedRoute>} />
+        <Route path="/admin" element={<ProtectedRoute><AdminDashboard /></ProtectedRoute>} />
         <Route path="/access-denied" element={<AccessDenied />} />
         <Route path="*" element={<NotFound />} />
       </Route>

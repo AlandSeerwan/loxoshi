@@ -25,7 +25,7 @@ function Brand() {
 }
 
 export default function Layout() {
-  const { user, isLeader } = useAuth()
+  const { user, isLeader, isAdmin } = useAuth()
   const navigate = useNavigate()
 
   async function logout() {
@@ -43,11 +43,13 @@ export default function Layout() {
           <Brand />
           {user ? (
             <>
+              <NavLink to="/dashboard" className={linkCls}>Dashboard</NavLink>
               <NavLink to="/clubs" className={linkCls}>Clubs</NavLink>
               <NavLink to="/my-clubs" className={linkCls}>My clubs</NavLink>
               <NavLink to="/study-groups" className={linkCls}>Study groups</NavLink>
               <NavLink to="/my-study-groups" className={linkCls}>My groups</NavLink>
               {isLeader && <NavLink to="/leader" className={linkCls}>Leader</NavLink>}
+              {isAdmin && <NavLink to="/admin" className={linkCls}>Admin</NavLink>}
               <NavLink to="/account" className={linkCls}>My account</NavLink>
               <button onClick={logout} className="ml-auto rounded-md bg-white/10 px-3 py-2 text-sm font-medium text-white hover:bg-white/20">
                 Log out

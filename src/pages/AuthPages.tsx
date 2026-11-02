@@ -30,7 +30,7 @@ export function Login() {
   const nav = useNavigate()
   const loc = useLocation()
   const { user } = useAuth()
-  const from = (loc.state as { from?: string } | null)?.from ?? '/account'
+  const from = (loc.state as { from?: string } | null)?.from ?? '/dashboard'
 
   async function onSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault()
@@ -53,7 +53,7 @@ export function Login() {
     <div className="mx-auto max-w-sm rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
       <h1 className="mb-4 text-2xl font-bold">Log in</h1>
       <ConfigWarning />
-      {user && <Notice kind="success">You are already signed in. <Link className="underline" to="/account">Go to your account</Link></Notice>}
+      {user && <Notice kind="success">You are already signed in. <Link className="underline" to="/dashboard">Go to dashboard</Link></Notice>}
       {f.formError && <Notice kind="error">{f.formError}</Notice>}
       <form onSubmit={onSubmit} noValidate>
         <Field id="email" label="Email" error={f.errors.email}>

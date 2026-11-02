@@ -9,6 +9,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null)
   const [loading, setLoading] = useState(true)
   const [isLeader, setIsLeader] = useState(false)
+  const [isAdmin, setIsAdmin] = useState(false)
 
   useEffect(() => {
     // Restores the saved session after a page refresh (supabase-js keeps it in localStorage).
@@ -20,12 +21,26 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return () => data.subscription.unsubscribe()
   }, [])
 
-  // UI hint only (shows a nav link). The database enforces what leaders can actually do.
+  // UI hints only. The database enforces what leaders and admins can actually do.
   useEffect(() => {
-    if (!user) { setIsLeader(false); return }
-    supabase.from('club_leaders').select('club_id', { count: 'exact', head: true }).eq('user_id', user.id)
+    if (!user) {
+      setIsLeader(false)
+      setIsAdmin(false)
+      return
+    }
+    supabase
+      .from('club_leaders')
+      .select('club_id', { count: 'exact', head: true })
+      .eq('user_id', user.id)
       .then(({ count }) => setIsLeader((count ?? 0) > 0))
+
+    supabase
+      .rpc('is_admin')
+      .then(
+        ({ data }) => setIsAdmin(data === true),
+        () => setIsAdmin(false)
+      )
   }, [user])
 
-  return <AuthContext.Provider value={{ user, loading, isLeader }}>{children}</AuthContext.Provider>
+  return <AuthContext.Provider value={{ user, loading, isLeader, isAdmin }}>{children}</AuthContext.Provider>
 }
