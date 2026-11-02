@@ -1,11 +1,24 @@
-# AI usage
+# AI Usage & Verification Log
 
-This project is built with AI assistance (Antigravity). AI generated the initial scaffold, SQL migrations and tests.
+This semester project was developed with the assistance of **Antigravity**, an AI development tool by Google DeepMind.
 
-## Human verification (team to complete)
-| Item | Reviewed by | Date | Notes |
+AI was used for:
+- Initial project scaffolding and Tailwind CSS configuration.
+- Designing normalized PostgreSQL schemas and Row Level Security policies.
+- Drafting atomic stored functions (RPCs) for capacity concurrency and access controls.
+- Authoring unit test suites (Vitest & React Testing Library).
+
+---
+
+## Human Verification Log (For the UKH Team to complete)
+
+| Component / Artifact | Human Reviewer | Date | Review Notes / Observations |
 |---|---|---|---|
-| SQL migration 0001 reviewed | | | |
-| RLS tests run against live project | | | |
-| Manual browser walkthrough | | | |
-
+| Migration 0001 (Profiles & Auth RLS) | | | |
+| Migration 0002 (Clubs & Announcements) | | | |
+| Migration 0003 (Study Groups & Capacity) | | | |
+| Migration 0004 (Admin Counts & Feeds) | | | |
+| Asia/Baghdad Timezone Accuracy | | | |
+| Mobile Responsive Navigation Check | | | |
+| Live Supabase RLS Validation | | | |
+| Presentation Script Rehearsal | | | |
