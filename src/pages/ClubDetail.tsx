@@ -20,6 +20,8 @@ import {
 import { announcementSchema, clubDescriptionSchema } from "../lib/schemas";
 import { formatBaghdad } from "../lib/time";
 import { useClubs } from "../lib/useClubs";
+import { listStudyGroups, type StudyGroup } from "../lib/studyGroups";
+import { GroupCard } from "../components/studyGroups";
 
 const secondaryBtn =
   "rounded-md border border-slate-400 bg-white px-3 py-1.5 text-sm font-medium hover:bg-slate-100 disabled:opacity-60";
@@ -445,13 +447,23 @@ export default function ClubDetail() {
   const { id } = useParams();
   const { clubs, error, reload } = useClubs();
   const [leaders, setLeaders] = useState<Person[]>([]);
+  const [relatedGroups, setRelatedGroups] = useState<StudyGroup[]>([]);
+
+  const loadRelated = useCallback(() => {
+    if (id) {
+      listStudyGroups()
+        .then((groups) => setRelatedGroups(groups.filter((g) => g.club_id === id)))
+        .catch(() => setRelatedGroups([]));
+    }
+  }, [id]);
 
   useEffect(() => {
     if (id)
       fetchLeaders(id)
         .then(setLeaders)
         .catch(() => setLeaders([]));
-  }, [id, clubs]);
+    loadRelated();
+  }, [id, clubs, loadRelated]);
 
   if (error) {
     return (
@@ -516,6 +528,34 @@ export default function ClubDetail() {
             : "Join this club to read its announcements."}
         </p>
       )}
+
+      {/* Related Study Groups */}
+      <section aria-labelledby="related-groups-h" className="mt-8">
+        <div className="flex items-center justify-between">
+          <h2 id="related-groups-h" className="text-xl font-semibold">
+            Study Groups in this Club ({relatedGroups.length})
+          </h2>
+          {club.is_member && !club.archived_at && (
+            <Link to="/study-groups/create" className="text-xs font-semibold text-brand-600 hover:underline">
+              + Start a group for this club
+            </Link>
+          )}
+        </div>
+        {relatedGroups.length === 0 ? (
+          <p className="mt-3 rounded-lg border border-dashed border-slate-300 bg-white p-4 text-sm text-slate-600">
+            No study groups are currently associated with this club.
+          </p>
+        ) : (
+          <ul className="mt-3 grid gap-4 sm:grid-cols-2">
+            {relatedGroups.map((g) => (
+              <GroupCard key={g.id} group={g} onChanged={() => {
+                reload();
+                loadRelated();
+              }} />
+            ))}
+          </ul>
+        )}
+      </section>
 
       {club.is_leader && (
         <section aria-labelledby="mgr-h" className="mt-8">

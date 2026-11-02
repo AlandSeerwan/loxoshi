@@ -11,8 +11,8 @@ const features = [
   {
     title: 'Study Groups',
     text: 'Form peer learning groups by course or topic to prepare for exams and collaborate with classmates.',
-    link: null,
-    cta: 'Coming in Phase 3',
+    link: '/study-groups',
+    cta: 'Find a group',
   },
   {
     title: 'Student Profiles',

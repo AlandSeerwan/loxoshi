@@ -27,3 +27,18 @@ export const clubDescriptionSchema = z.object({
   short: z.string().trim().max(160, 'Max 160 characters'),
   description: z.string().trim().max(2000, 'Max 2000 characters'),
 })
+
+export const studyGroupSchema = z.object({
+  title: z.string().trim().min(1, 'Enter a title').max(120, 'Max 120 characters'),
+  topic: z.string().trim().min(1, 'Enter a course or topic').max(80, 'Max 80 characters'),
+  description: z.string().trim().max(2000, 'Max 2000 characters'),
+  meetingAt: z.string().refine((val) => {
+    const d = new Date(val)
+    return !isNaN(d.getTime()) && d.getTime() > Date.now()
+  }, 'Meeting time must be in the future'),
+  location: z.string().trim().min(1, 'Enter meeting location or room').max(120, 'Max 120 characters'),
+  capacity: z.coerce.number().int().min(2, 'Capacity must be at least 2').max(100, 'Capacity cannot exceed 100'),
+  clubId: z.string().nullable().optional(),
+})
+
+export type StudyGroupInput = z.infer<typeof studyGroupSchema>

@@ -11,6 +11,10 @@ import ClubDetail from './pages/ClubDetail'
 import MyClubs from './pages/MyClubs'
 import LeaderDashboard from './pages/LeaderDashboard'
 import AccessDenied from './pages/AccessDenied'
+import StudyGroups from './pages/StudyGroups'
+import StudyGroupDetail from './pages/StudyGroupDetail'
+import CreateStudyGroup from './pages/CreateStudyGroup'
+import MyStudyGroups from './pages/MyStudyGroups'
 
 function NotFound() {
   return (
@@ -36,6 +40,10 @@ export default function App() {
         <Route path="/clubs" element={<ProtectedRoute><Clubs /></ProtectedRoute>} />
         <Route path="/clubs/:id" element={<ProtectedRoute><ClubDetail /></ProtectedRoute>} />
         <Route path="/my-clubs" element={<ProtectedRoute><MyClubs /></ProtectedRoute>} />
+        <Route path="/study-groups" element={<ProtectedRoute><StudyGroups /></ProtectedRoute>} />
+        <Route path="/study-groups/create" element={<ProtectedRoute><CreateStudyGroup /></ProtectedRoute>} />
+        <Route path="/study-groups/:id" element={<ProtectedRoute><StudyGroupDetail /></ProtectedRoute>} />
+        <Route path="/my-study-groups" element={<ProtectedRoute><MyStudyGroups /></ProtectedRoute>} />
         <Route path="/leader" element={<ProtectedRoute><LeaderDashboard /></ProtectedRoute>} />
         <Route path="/access-denied" element={<AccessDenied />} />
         <Route path="*" element={<NotFound />} />
