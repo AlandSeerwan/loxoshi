@@ -1,6 +1,7 @@
 import { Suspense, lazy } from 'react'
 import { Routes, Route, Link } from 'react-router-dom'
 import Layout from './components/Layout'
+import PublicExperienceShell from './components/PublicExperienceShell'
 import { Loading, ProtectedRoute } from './components/ProtectedRoute'
 import Landing from './pages/Landing'
 import About from './pages/About'
@@ -43,13 +44,16 @@ function NotFound() {
 export default function App() {
   return (
     <Routes>
-      <Route element={<Layout />}>
+      <Route element={<PublicExperienceShell />}>
         <Route path="/" element={<Landing />} />
         <Route path="/about" element={<About />} />
         <Route path="/login" element={<Login />} />
         <Route path="/register" element={<Register />} />
         <Route path="/forgot-password" element={<ForgotPassword />} />
         <Route path="/update-password" element={<UpdatePassword />} />
+        <Route path="*" element={<NotFound />} />
+      </Route>
+      <Route element={<Layout />}>
         <Route
           path="/dashboard"
           element={
@@ -154,7 +158,7 @@ export default function App() {
             </Suspense>
           }
         />
-        <Route path="*" element={<NotFound />} />
+
       </Route>
     </Routes>
   )

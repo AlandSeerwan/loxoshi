@@ -1,3 +1,4 @@
+import { descentMesh } from '../src/campus/descent'
 import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
@@ -78,6 +79,46 @@ describe('UKHConnect Unified Photorealistic Campus Experience', () => {
 })
 
 describe('CampusDirector portal-anchored camera choreography', () => {
+  it('projects one continuous descent without a full-screen photo overlay', () => {
+    expect(PHOTO_LAYERS.aerial.src).not.toBe(PHOTO_LAYERS.courtyard.src)
+    for (const aspect of [16 / 9, 390 / 557, 1, 2.4]) {
+      let last = 0
+      for (let i = 0; i <= 100; i++) {
+        const p = i / 100
+        const frame = transitionFrame('aerial', 'courtyard', p, aspect)
+        expect(frame.overlay).toBeNull()
+        expect(frame.descent).toBe(p)
+        const { rows } = descentMesh(p, aspect)
+        const width = rows[5][5].screen[0] - rows[5][2].screen[0]
+        expect(width).toBeGreaterThan(0)
+        if (i) expect(Math.abs(width - last)).toBeLessThan(.035)
+        last = width
+        for (const row of rows) {
+          expect(row[0].screen[0]).toBeLessThanOrEqual(0)
+          expect(row.at(-1)!.screen[0]).toBeGreaterThanOrEqual(1)
+          expect(row.every(v => v.screen.every(Number.isFinite))).toBe(true)
+        }
+      }
+      const start = descentMesh(0, aspect).rows
+      expect(last).toBeGreaterThan(start[5][5].screen[0] - start[5][2].screen[0])
+    }
+  })
+
+  it('reverses the descent at the current pose and skips motion when requested', () => {
+    const director = new CampusDirector('aerial', false)
+    director.goTo('courtyard')
+    director.update(1.4)
+    const pose = director.frame().descent!
+    director.goTo('aerial')
+    expect(director.frame().descent).toBe(pose)
+    director.update(.2)
+    expect(director.frame().descent).toBeLessThan(pose)
+    director.setReducedMotion(true)
+    expect(director.isFlying).toBe(false)
+    director.goTo('courtyard')
+    expect(director.frame().base.layer).toBe('courtyard')
+    expect(director.frame().descent).toBeUndefined()
+  })
   it('flies smoothly through aerial -> approach -> entrance within valid image bounds on desktop and mobile', () => {
     for (const aspect of [16 / 9, 390 / 844]) {
       const seenLayers = new Set<string>()

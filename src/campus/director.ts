@@ -168,9 +168,10 @@ function getPlan(lo: CampusViewpoint, hi: CampusViewpoint, viewAspect: number): 
   let minCentre = 0.28
   for (let k = 1; k <= n; k++) {
     const nominal = 0.22 + (0.6 * k) / (n + 0.6)
+    // Match the incoming doorway before the blend becomes clearly visible.
     let ready = 0.84
     for (let p = 0; p <= 1; p += 0.01) {
-      if (overlayZoomAt(plan, route[k], p + HANDOVER_HALF_WIDTH * 0.35, viewAspect) >= 0.94) {
+      if (overlayZoomAt(plan, route[k], p - HANDOVER_HALF_WIDTH * 0.45, viewAspect) >= 0.94) {
         ready = p
         break
       }
@@ -191,6 +192,11 @@ export function transitionFrame(
   p: number,
   viewAspect: number,
 ): CameraFrame {
+  if (lo === 'aerial' && hi === 'courtyard') {
+    const progress = clamp01(p)
+    const still = staticFrame(progress < 0.5 ? lo : hi, viewAspect)
+    return { ...still, overlay: null, descent: progress, flying: true }
+  }
   const plan = getPlan(lo, hi, viewAspect)
   const t = clamp01(p)
   const cam = cameraAt(plan, t)
@@ -357,7 +363,7 @@ export class CampusDirector {
       hi: forward ? to : from,
       p: forward ? 0 : 1,
       dir: forward ? 1 : -1,
-      duration: samePhoto ? TRANSITION_SECONDS.samePhoto : TRANSITION_SECONDS.crossPhoto,
+      duration: [from,to].includes('aerial') && [from,to].includes('courtyard') ? 3.8 : samePhoto ? TRANSITION_SECONDS.samePhoto : TRANSITION_SECONDS.crossPhoto,
       approachSent: false,
     }
     this.speed = 1

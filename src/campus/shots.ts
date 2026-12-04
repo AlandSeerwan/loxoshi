@@ -1,12 +1,19 @@
 import type { CameraShot, CampusViewpoint, PhotoLayerId, PhotoLayerSpec } from './types'
 
-/**
- * The real UKH photographs (enhanced via faithful image-to-image from the user's originals)
- * are the single visual source of truth for the entire campus experience.
- */
+// The overhead view is an AI interpretation of the courtyard photo. Roof details are approximate.
 export const PHOTO_LAYERS: Record<PhotoLayerId, PhotoLayerSpec> = {
   aerial: {
     id: 'aerial',
+    src: '/campus/overhead.webp',
+    fallbackSrc: '/campus/overhead.jpg',
+    depthSrc: '/campus/overhead-depth.webp',
+    aspect: 1586 / 992,
+    portal: { x: 0.487, y: 0.465, w: 0.195 },
+    focusDepth: 0.55,
+    grade: { exposure: 1, warmth: 0, saturation: 1, contrast: 1 },
+  },
+  courtyard: {
+    id: 'courtyard',
     src: '/campus/aerial.webp',
     fallbackSrc: '/campus/aerial.jpg',
     depthSrc: '/campus/aerial-depth.webp',
@@ -60,13 +67,13 @@ export const CAMERA_SHOTS: Record<CampusViewpoint, CameraShot> = {
   },
   // Lower, closer drone hover over the courtyard lawns & hedges
   courtyard: {
-    layer: 'aerial',
+    layer: 'courtyard',
     cx: 0.5,
-    cy: 0.59,
-    zoom: 1.36,
+    cy: 0.55,
+    zoom: 1.56,
     blur: 0,
     drift: 0.78,
-    portrait: { cx: 0.5, cy: 0.58, zoom: 1.16 },
+    portrait: { cx: 0.5, cy: 0.54, zoom: 1.46 },
   },
   // Golden-hour side perspective highlighting the 3 stone pilasters & walkway
   'east-wing': {
@@ -90,18 +97,19 @@ export const CAMERA_SHOTS: Record<CampusViewpoint, CameraShot> = {
   },
 }
 
-/** Canonical order: transitions are evaluated low → high and reversed smoothly for return moves. */
+// Reverse flights reuse the same ordered camera path.
 export const LAYER_ORDER: Record<PhotoLayerId, number> = {
   aerial: 0,
-  east: 1,
-  approach: 2,
-  entrance: 3,
+  courtyard: 1,
+  east: 2,
+  approach: 3,
+  entrance: 4,
 }
 
-/** Sequence of real photographs traversed between two endpoints (in canonical order). */
 export function routeBetween(lo: PhotoLayerId, hi: PhotoLayerId): PhotoLayerId[] {
   if (lo === hi) return [lo]
   if (lo === 'aerial' && hi === 'entrance') return ['aerial', 'approach', 'entrance']
+  if (lo === 'courtyard' && hi === 'entrance') return ['courtyard', 'approach', 'entrance']
   return [lo, hi]
 }
 

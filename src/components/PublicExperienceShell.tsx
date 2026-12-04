@@ -1,3 +1,4 @@
+import CampusBrand from './CampusBrand'
 import { useEffect } from 'react'
 import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom'
 import { motion } from 'framer-motion'
@@ -40,22 +41,7 @@ function ShellChrome() {
         className="fixed inset-x-0 top-0 z-30 px-4 pt-3.5 sm:px-6 sm:pt-5"
       >
         <div className="glass-nav mx-auto flex h-13 max-w-6xl items-center justify-between rounded-full px-3 sm:px-4">
-          <Link
-            to="/"
-            className="group flex items-center gap-2.5 rounded-full py-1 pl-1 pr-2.5 transition-opacity hover:opacity-95 focus-visible:outline-white"
-            aria-label="UKHConnect Home"
-          >
-            <div className="flex h-7.5 w-7.5 items-center justify-center rounded-full bg-white/95 p-1 shadow-2xs ring-1 ring-black/5 transition-transform duration-300 group-hover:scale-[1.03]">
-              <img
-                src="/ukh-logo.png"
-                alt="University of Kurdistan Hewlêr Emblem"
-                className="h-full w-auto object-contain"
-              />
-            </div>
-            <span className="text-spatial text-sm font-semibold tracking-[-0.015em] text-white sm:text-[15px]">
-              UKHConnect
-            </span>
-          </Link>
+          <CampusBrand />
 
           <nav aria-label="Primary Navigation" className="flex items-center gap-1 sm:gap-1.5">
             <NavLink

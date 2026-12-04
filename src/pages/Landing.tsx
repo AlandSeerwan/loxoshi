@@ -27,7 +27,7 @@ const PILLARS = [
     category: 'Academic',
     title: 'Course Study Groups',
     description:
-      'Organize focused peer study sessions with atomic capacity protection and Asia/Baghdad local scheduling.',
+      'Find classmates studying your topic, reserve a place, or set up your own session.',
     to: '/study-groups',
     cta: 'Find study groups',
   },
@@ -253,8 +253,7 @@ export default function Landing() {
               <div className="mt-6 flex flex-col items-start justify-between gap-3 rounded-2xl border border-slate-200/80 bg-slate-50/85 p-4 text-xs text-slate-600 sm:flex-row sm:items-center">
                 <p>
                   <strong className="font-semibold text-slate-800">Student Prototype:</strong>{' '}
-                  Powered by Supabase Row Level Security, atomic study-group capacity locking, and
-                  Asia/Baghdad local scheduling. Not an official UKH service.
+                  Meeting times are shown in Erbil time. UKHConnect is an independent student project.
                 </p>
                 <Link
                   to="/about"

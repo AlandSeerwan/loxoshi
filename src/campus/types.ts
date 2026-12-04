@@ -3,7 +3,7 @@ export type CampusViewpoint = 'aerial' | 'courtyard' | 'east-wing' | 'entrance'
 export type AuthPanelMode = 'none' | 'login' | 'register' | 'forgot' | 'update'
 
 /** The real UKH photographs (plus one image-to-image intermediate drone approach). */
-export type PhotoLayerId = 'aerial' | 'approach' | 'entrance' | 'east'
+export type PhotoLayerId = 'aerial' | 'courtyard' | 'approach' | 'entrance' | 'east'
 
 export interface PhotoGrade {
   /** Multiplicative exposure (1 = unchanged). */
@@ -66,6 +66,7 @@ export interface LayerView {
 }
 
 export interface CameraFrame {
+  descent?: number
   base: LayerView
   overlay: LayerView | null
   drift: number

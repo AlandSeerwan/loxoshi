@@ -1,5 +1,6 @@
+import { DescentSurface } from './DescentSurface'
 import { CampusDirector, type DirectorCallbacks } from './director'
-import { PHOTO_LAYERS } from './shots'
+import { CAMERA_SHOTS, PHOTO_LAYERS } from './shots'
 import type { AuthPanelMode, CampusViewpoint, LayerView, PhotoLayerId } from './types'
 
 const VERT_SRC = `
@@ -157,6 +158,7 @@ export class PhotoDepthRenderer {
   private gl: WebGLRenderingContext
   private program: WebGLProgram
   private quadBuf: WebGLBuffer
+  private descent: DescentSurface
   private director: CampusDirector
 
   private layers = new Map<PhotoLayerId, LoadedLayer>()
@@ -294,6 +296,7 @@ export class PhotoDepthRenderer {
       window.addEventListener('resize', this.handleResize)
     }
 
+    this.descent = new DescentSurface(this.container)
     this.preloadAssets(options.initialViewpoint)
 
     this.lastTime = performance.now()
@@ -362,20 +365,13 @@ export class PhotoDepthRenderer {
   }
 
   private preloadAssets(initialViewpoint: CampusViewpoint) {
-    const initialLayer: PhotoLayerId =
-      initialViewpoint === 'entrance'
-        ? 'entrance'
-        : initialViewpoint === 'east-wing'
-          ? 'east'
-          : 'aerial'
+    const initialLayer = CAMERA_SHOTS[initialViewpoint].layer
 
     // Load the immediately visible photograph first for instant arrival, then warm up transition layers
     this.loadLayer(initialLayer).then(() => {
       if (this.disposed) return
-      const remaining: PhotoLayerId[] = ['aerial', 'approach', 'entrance', 'east'].filter(
-        (id): id is PhotoLayerId => id !== initialLayer,
-      )
-      for (const id of remaining) {
+      for (const id of Object.keys(PHOTO_LAYERS) as PhotoLayerId[]) {
+        if (id === initialLayer) continue
         void this.loadLayer(id)
       }
     })
@@ -487,6 +483,12 @@ export class PhotoDepthRenderer {
     const { gl } = this
     const frame = this.director.frame()
 
+    if (frame.descent !== undefined && this.descent.ready) {
+      this.descent.draw(frame.descent)
+      return
+    }
+    this.descent.hide()
+
     // Subtle multi-harmonic cinema-drone hover + mouse depth parallax
     let parallaxX = 0
     let parallaxY = 0
@@ -531,7 +533,10 @@ export class PhotoDepthRenderer {
     this.pointerSmooth.y += (this.pointerTarget.y - this.pointerSmooth.y) * damp
     this.authShiftSmooth += (this.authShiftTarget - this.authShiftSmooth) * damp
 
-    this.director.update(dt)
+    // Hold the current pose while the intermediate texture decodes on slow connections.
+    const waiting = this.director.isFlying && !this.descent.ready && !this.descent.failed &&
+      this.director.frame().descent !== undefined
+    if (!waiting) this.director.update(dt)
     if (this.firstPainted) {
       this.adaptResolution(dt)
       this.renderCurrentFrame()
@@ -565,6 +570,7 @@ export class PhotoDepthRenderer {
         gl.deleteTexture(entry.depthTex)
       }
     }
+    this.descent.dispose()
     this.layers.clear()
     gl.deleteTexture(this.placeholderPhotoTex)
     gl.deleteTexture(this.neutralDepthTex)

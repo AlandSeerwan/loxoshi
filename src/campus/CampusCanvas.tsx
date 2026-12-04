@@ -1,8 +1,8 @@
+import { PosterFlight } from './PosterFlight'
 import { useEffect, useRef, useState } from 'react'
 import { useCampus } from './CampusContext'
 import { PhotoDepthRenderer } from './PhotoDepthRenderer'
-import { PHOTO_LAYERS } from './shots'
-import type { PhotoLayerId } from './types'
+import { CAMERA_SHOTS, PHOTO_LAYERS } from './shots'
 
 function canUseWebGL(): boolean {
   if (typeof window === 'undefined' || typeof document === 'undefined') return false
@@ -102,11 +102,11 @@ export default function CampusCanvas() {
     rendererRef.current?.setReducedMotion(reducedMotion)
   }, [reducedMotion])
 
-  const fallbackLayer: PhotoLayerId =
-    viewpoint === 'entrance' ? 'entrance' : viewpoint === 'east-wing' ? 'east' : 'aerial'
+  const fallbackLayer = CAMERA_SHOTS[viewpoint].layer
 
   return (
     <div
+      data-campus-stage={isAuthRoute || isAboutRoute ? undefined : "landing"}
       onClick={() => {
         if (campus?.isFlying && isAuthRoute) campus.hurryToAuth()
       }}
@@ -121,11 +121,11 @@ export default function CampusCanvas() {
           webglActive && glPainted ? 'opacity-0 pointer-events-none' : 'opacity-100'
         }`}
       >
-        {(['aerial', 'entrance', 'east'] as const).map((id) => {
+        {(['aerial', 'courtyard', 'entrance', 'east'] as const).map((id) => {
           const spec = PHOTO_LAYERS[id]
           const isVisible = fallbackLayer === id
           const scale =
-            id === 'aerial' && viewpoint === 'courtyard'
+            id === 'courtyard' && isVisible
               ? 'scale-[1.28] translate-y-[-6%]'
               : isVisible
                 ? 'scale-[1.04]'
@@ -150,6 +150,7 @@ export default function CampusCanvas() {
             </picture>
           )
         })}
+        {!webglActive && <PosterFlight viewpoint={viewpoint} reduced={reducedMotion} />}
       </div>
 
       {/* Hardware-Accelerated WebGL Depth-Parallax & Optical Bokeh Layer */}
