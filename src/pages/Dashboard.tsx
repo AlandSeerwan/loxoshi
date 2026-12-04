@@ -238,7 +238,17 @@ export default function Dashboard() {
                     {a.body}
                   </p>
                   <p className="mt-3 text-xs text-slate-600">
-                    {a.author_name} · {formatBaghdad(a.created_at)}
+                    {a.author_id ? (
+                      <Link
+                        to={`/profiles/${a.author_id}`}
+                        className="font-medium text-slate-700 hover:text-brand-700 hover:underline"
+                      >
+                        {a.author_name}
+                      </Link>
+                    ) : (
+                      a.author_name
+                    )}{' '}
+                    · {formatBaghdad(a.created_at)}
                   </p>
                 </article>
               ))

@@ -121,7 +121,7 @@ export function ClubCard({
         </h3>
 
         <p className="mt-2 line-clamp-2 text-xs leading-relaxed text-slate-600 sm:text-sm">
-          {club.short_description || 'No description provided yet.'}
+          {club.short_description || club.description || 'No description provided yet.'}
         </p>
       </div>
 

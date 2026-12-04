@@ -12,6 +12,7 @@ const Dashboard = lazy(() => import('./pages/Dashboard'))
 const AdminDashboard = lazy(() => import('./pages/AdminDashboard'))
 const Account = lazy(() => import('./pages/Account'))
 const EditProfile = lazy(() => import('./pages/EditProfile'))
+const StudentProfile = lazy(() => import('./pages/StudentProfile'))
 const Clubs = lazy(() => import('./pages/Clubs'))
 const ClubDetail = lazy(() => import('./pages/ClubDetail'))
 const MyClubs = lazy(() => import('./pages/MyClubs'))
@@ -75,6 +76,14 @@ export default function App() {
           element={
             <Suspense fallback={<Loading label="Loading…" />}>
               <ProtectedRoute><EditProfile /></ProtectedRoute>
+            </Suspense>
+          }
+        />
+        <Route
+          path="/profiles/:id"
+          element={
+            <Suspense fallback={<Loading label="Loading…" />}>
+              <ProtectedRoute><StudentProfile /></ProtectedRoute>
             </Suspense>
           }
         />

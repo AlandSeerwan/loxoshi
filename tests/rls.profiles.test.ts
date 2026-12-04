@@ -104,4 +104,94 @@ describe.skipIf(!live)('profiles RLS (live Supabase)', () => {
     const { data } = await admin.from('departments').select('id').eq('name', 'Hacked dept')
     expect(data ?? []).toHaveLength(0)
   })
+
+  describe('Phase 1 courses, interests & atomic update_my_profile (migration 0005)', () => {
+    let hasMigration0005 = false
+
+    beforeAll(async () => {
+      const probe = await admin.from('profile_courses').select('id').limit(1)
+      hasMigration0005 = !probe.error
+    })
+
+    it('atomically updates profile, courses, and interests and lets peers read them without email', async (ctx) => {
+      if (!hasMigration0005) return ctx.skip()
+
+      const res = await a.rpc('update_my_profile', {
+        p_display_name: '  Arya   Student ',
+        p_department_id: null,
+        p_year_of_study: 3,
+        p_courses: ['  CSE301  Software ', 'MAT202'],
+        p_interests: ['  Robotics ', 'Cinema'],
+      })
+      expect(res.error).toBeNull()
+
+      const { data: peerRead, error: peerErr } = await b
+        .from('profiles')
+        .select('id, display_name, year_of_study, profile_courses(course_name, position), profile_interests(interest_name, position)')
+        .eq('id', aId)
+        .single()
+
+      expect(peerErr).toBeNull()
+      expect(peerRead?.display_name).toBe('Arya Student')
+      expect(Object.keys(peerRead!)).not.toContain('email')
+      expect((peerRead?.profile_courses ?? []).map((c: { course_name: string }) => c.course_name)).toEqual([
+        'CSE301 Software',
+        'MAT202',
+      ])
+      expect((peerRead?.profile_interests ?? []).map((i: { interest_name: string }) => i.interest_name)).toEqual([
+        'Robotics',
+        'Cinema',
+      ])
+    })
+
+    it('rolls back display_name update if course/interest validation fails in update_my_profile', async (ctx) => {
+      if (!hasMigration0005) return ctx.skip()
+
+      const bad = await a.rpc('update_my_profile', {
+        p_display_name: 'Should Roll Back',
+        p_department_id: null,
+        p_year_of_study: 3,
+        p_courses: ['Duplicate Course', 'duplicate course'],
+        p_interests: [],
+      })
+      expect(bad.error).not.toBeNull()
+
+      const { data: check } = await a.from('profiles').select('display_name').eq('id', aId).single()
+      expect(check?.display_name).not.toBe('Should Roll Back')
+    })
+
+    it("denies inserting, updating, or deleting another student's courses or interests", async (ctx) => {
+      if (!hasMigration0005) return ctx.skip()
+
+      const insCourse = await b.from('profile_courses').insert({
+        profile_id: aId,
+        course_name: 'Hacked Course',
+        position: 9,
+      })
+      expect(insCourse.error).not.toBeNull()
+
+      const insInterest = await b.from('profile_interests').insert({
+        profile_id: aId,
+        interest_name: 'Hacked Interest',
+        position: 9,
+      })
+      expect(insInterest.error).not.toBeNull()
+
+      await b.from('profile_courses').delete().eq('profile_id', aId)
+      const { data: remaining } = await a.from('profile_courses').select('id').eq('profile_id', aId)
+      expect((remaining ?? []).length).toBeGreaterThan(0)
+    })
+
+    it('denies anonymous access to profile_courses, profile_interests, and update_my_profile', async (ctx) => {
+      if (!hasMigration0005) return ctx.skip()
+
+      const anonClient = createClient(url!, anon!, { auth: { persistSession: false } })
+      const c1 = await anonClient.from('profile_courses').select('*')
+      expect(c1.error !== null || (c1.data ?? []).length === 0).toBe(true)
+      const c2 = await anonClient.from('profile_interests').select('*')
+      expect(c2.error !== null || (c2.data ?? []).length === 0).toBe(true)
+      const rpcRes = await anonClient.rpc('update_my_profile', { p_display_name: 'Anon' })
+      expect(rpcRes.error).not.toBeNull()
+    })
+  })
 })

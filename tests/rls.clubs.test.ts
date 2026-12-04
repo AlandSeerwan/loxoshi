@@ -19,6 +19,7 @@ describe.skipIf(!live)("clubs RLS and RPC (live Supabase)", () => {
   let student: SupabaseClient, studentId: string;
   let other: SupabaseClient, otherId: string;
   let announcementB: string;
+  let hasMigration0005 = false;
 
   async function makeUser(tag: string) {
     const email = `club-${tag}-${stamp}@example.test`;
@@ -85,6 +86,8 @@ describe.skipIf(!live)("clubs RLS and RPC (live Supabase)", () => {
       .select("id")
       .single();
     announcementB = data!.id;
+    const probe0005 = await student.rpc("list_active_clubs");
+    hasMigration0005 = !probe0005.error;
   });
 
   afterAll(async () => {
@@ -262,20 +265,44 @@ describe.skipIf(!live)("clubs RLS and RPC (live Supabase)", () => {
     expect(r.error).not.toBeNull();
   });
 
-  it("leader can remove an ordinary member of their club, but not of another club", async () => {
+  it("ordinary club leader is denied deferred remove_club_member and full membership roster access (US-11 cut, migration 0005)", async (ctx) => {
+    if (!hasMigration0005) return ctx.skip();
     await student.rpc("join_club", { p_club: clubA });
-    await student.rpc("join_club", { p_club: clubB });
-    const ok = await leaderA.rpc("remove_club_member", {
+
+    // Direct RPC attempt by assigned club leader must be rejected
+    const removeAttempt = await leaderA.rpc("remove_club_member", {
       p_club: clubA,
       p_user: studentId,
     });
-    expect(ok.error).toBeNull();
-    const bad = await leaderA.rpc("remove_club_member", {
-      p_club: clubB,
-      p_user: studentId,
-    });
-    expect(bad.error).not.toBeNull();
-    await student.rpc("leave_club", { p_club: clubB });
+    expect(removeAttempt.error).not.toBeNull();
+
+    // Direct SELECT on club_memberships by club leader must only return leader's own row, not student's
+    const { data: visibleMemberships } = await leaderA
+      .from("club_memberships")
+      .select("user_id")
+      .eq("club_id", clubA);
+    expect((visibleMemberships ?? []).map((r: { user_id: string }) => r.user_id)).toEqual([
+      leaderAId,
+    ]);
+
+    // Student remains a member and can leave normally via US-04
+    expect((await student.rpc("leave_club", { p_club: clubA })).error).toBeNull();
+  });
+
+  it("list_active_clubs excludes archived clubs even for existing members (US-03 AC2, migration 0005)", async (ctx) => {
+    if (!hasMigration0005) return ctx.skip();
+    // Add student to clubArchived via service key to simulate historical member
+    await svc.from("club_memberships").insert({ club_id: clubArchived, user_id: studentId });
+
+    const { data: activeOnly, error: activeErr } = await student.rpc("list_active_clubs");
+    expect(activeErr).toBeNull();
+    expect((activeOnly ?? []).some((c: { id: string }) => c.id === clubArchived)).toBe(false);
+
+    // Historical list_clubs still preserves member history
+    const { data: withHistory } = await student.rpc("list_clubs");
+    expect((withHistory ?? []).some((c: { id: string }) => c.id === clubArchived)).toBe(true);
+
+    await svc.from("club_memberships").delete().eq("club_id", clubArchived).eq("user_id", studentId);
   });
 
   it("a student cannot see another club membership list", async () => {

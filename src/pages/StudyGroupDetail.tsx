@@ -174,7 +174,12 @@ export default function StudyGroupDetail() {
           </div>
           <div>
             <span className="block text-xs font-semibold uppercase tracking-wider text-slate-500">Organizer</span>
-            <span className="mt-1 block text-sm font-medium text-slate-800">{group.organizer_name}</span>
+            <Link
+              to={`/profiles/${group.organizer_id}`}
+              className="mt-1 inline-block text-sm font-medium text-brand-700 hover:underline"
+            >
+              {group.organizer_name}
+            </Link>
           </div>
           <div>
             <span className="block text-xs font-semibold uppercase tracking-wider text-slate-500">Attendance</span>
@@ -202,7 +207,12 @@ export default function StudyGroupDetail() {
               {participants.map((p) => (
                 <li key={p.user_id} className="flex items-center justify-between p-3 text-sm">
                   <div className="flex items-center gap-2">
-                    <span className="font-medium text-slate-800">{p.display_name}</span>
+                    <Link
+                      to={`/profiles/${p.user_id}`}
+                      className="font-medium text-slate-800 hover:text-brand-700 hover:underline"
+                    >
+                      {p.display_name}
+                    </Link>
                     {p.user_id === group.organizer_id && (
                       <span className="rounded-full bg-slate-100 px-2 py-0.5 text-xs text-slate-600">Organizer</span>
                     )}

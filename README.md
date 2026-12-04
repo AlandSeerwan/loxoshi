@@ -1,44 +1,44 @@
 # UKH Connect
 
-A student community and peer-learning web application built for the **University of Kurdistan Hewlêr (UKH)** semester project.
+A student community and peer-learning web application prototype built for the **University of Kurdistan Hewlêr (UKH)** semester project.
 
 > [!NOTE]
-> **Disclaimer**: UKH Connect is a student prototype developed for educational demonstration. It is not an official service of the University of Kurdistan Hewlêr, is not endorsed by university administration, and does not replace official university email or Moodle.
+> **Disclaimer**: UKH Connect is an educational student prototype. It is not an official service of the University of Kurdistan Hewlêr, is not endorsed by university administration, and does not replace official university email or Moodle.
 
 ---
 
 ## Features
 
-1. **Authentication & Student Profiles**:
-   - Email/password registration, login, session retention across page refresh, and password reset.
-   - Profile management: display name, department, and academic year.
-   - Privacy by design: student email addresses are never exposed in public profiles.
-2. **Clubs & Communities**:
-   - Club directory with live search and category filtering.
-   - Club detail pages with assigned leadership rosters.
-   - One-click join/leave with database constraints preventing orphaned leaders.
-   - Member-only club announcements with plain-text formatting and creator attribution.
-   - Club leader management controls (edit descriptions, post/manage announcements, manage members).
-3. **Course-Based Study Groups**:
+1. **Authentication & Student Profiles (`US-01`, `US-02`)**:
+   - Email/password registration, login, session persistence across page refreshes, and password reset.
+   - Student profile management: display name, department, academic year, courses, and interests (saved atomically via `update_my_profile`).
+   - Protected peer student profile views (`/profiles/:id`) accessible from club leadership, announcement authors, and authorized study-group views.
+   - Privacy by design (`NFR-07`): student email addresses are strictly private to the account owner on `/account` and are never stored in or returned from `public.profiles`.
+2. **Clubs & Communities (`US-03`, `US-04`, `US-05`, `US-06`)**:
+   - Active-only club discovery directory (`/clubs`) with live case-insensitive search by name or category, category filtering (*Movie*, *Engineering*, *Sports*, *Medical*, plus admin-created categories), and one-click **Reset filters**.
+   - Club detail pages showing active membership counts and assigned club leaders.
+   - One-click join/leave with database constraints preventing duplicate joins, archived-club joins, and orphaned club leaders.
+   - Member-scoped club announcements and scoped club-leader controls (edit club descriptions and publish/edit/delete announcements).
+   - *Note (`US-11` Deferred)*: Ordinary club-member roster viewing and removal by club leaders are excluded from the MVP per the corrected project backlog.
+3. **Course-Based Study Groups (`US-07`–`US-10`)**:
    - Peer study groups (both independent and club-linked).
    - Discovery directory with filters: topic, club association, availability, and tabs (*Upcoming*, *Past Sessions*, *Cancelled*).
-   - Atomic concurrency protection: backend `FOR UPDATE` row locking prevents overfilling group capacity.
+   - Atomic concurrency protection (`FOR UPDATE` row locking) preventing overbooked sessions.
    - Meeting dates consistently formatted and labelled in **Asia/Baghdad** time.
-   - Participant list privacy (full attendee names visible only to joined members and organizers).
-   - Organizer management controls (edit details, cancel group, remove participants).
-4. **Dashboards**:
+   - Participant list privacy (attendee names visible only to joined members and organizers) and organizer participant-removal controls (`US-10`).
+4. **Dashboards (`US-12`, `US-13`)**:
    - **Student Dashboard**: Welcome banner, quick actions, recent announcements feed from joined clubs, and upcoming study sessions.
-   - **Leader Dashboard**: Dedicated workspace for students leading campus clubs.
-   - **Administrator Console**: Real database counts (no fake analytics), club creation, archiving/restoration, and leader assignment.
+   - **Leader Dashboard**: Workspace for students assigned to lead campus clubs.
+   - **Administrator Console**: Real database counts, club creation, archiving/restoration, and leader assignment.
 
 ---
 
 ## Technology Stack
 
-- **Frontend**: React 19, TypeScript, Vite, Tailwind CSS v4, React Router v7.
-- **Backend**: Hosted Supabase (PostgreSQL 15+, Supabase Auth, Row Level Security).
-- **Validation**: Shared Zod schemas + PostgreSQL CHECK constraints and triggers.
-- **Testing**: Vitest, React Testing Library, and Supabase RLS integration suites.
+- **Frontend**: React 19, TypeScript, Vite, Tailwind CSS v4, React Router v7, Framer Motion, WebGL photographic campus stage.
+- **Backend**: Supabase (PostgreSQL 15+, Supabase Auth, Row Level Security, `SECURITY DEFINER` RPCs).
+- **Validation**: Shared Zod schemas + PostgreSQL `CHECK` constraints, unique indexes, and triggers.
+- **Testing**: Vitest, React Testing Library, and live Supabase RLS/RPC integration suites.
 
 ---
 
@@ -46,72 +46,48 @@ A student community and peer-learning web application built for the **University
 
 ### 1. Prerequisites
 - Node.js LTS (v20+ or v22+)
-- A hosted Supabase project
+- A hosted or local Supabase project
 
 ### 2. Local Setup
 ```bash
-# Clone the repository
 git clone https://github.com/AlandSeerwan/loxoshi.git
 cd loxoshi
-
-# Install dependencies
 npm install
-
-# Configure environment variables
-# Copy .env.example to .env.local and enter your Supabase URL & publishable key
 cp .env.example .env.local
 ```
+Populate `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` in `.env.local`.
 
-### 3. Database Migrations (Run in Supabase SQL Editor)
+### 3. Database Migrations (Run in Order in Supabase SQL Editor)
 Execute the SQL files in order in your Supabase project's **SQL Editor**:
 1. `supabase/migrations/0001_foundation.sql` *(Profiles, departments, auth triggers, RLS)*
 2. `supabase/migrations/0002_clubs.sql` *(Clubs, memberships, leaders, announcements, RPCs)*
 3. `supabase/migrations/0003_study_groups.sql` *(Study groups, atomic capacity join/leave, privacy)*
 4. `supabase/migrations/0004_admin_and_dashboard.sql` *(System counts, dashboard feeds, admin RPCs)*
-5. `supabase/seed/dev_clubs.sql` *(Seeds the 4 sample clubs: Movie Club, Engineering Club, Sports Club, Medical Club)*
-6. `supabase/seed/dev_study_groups.sql` *(Optional: seeds sample study groups with relative dates)*
+5. `supabase/migrations/0005_phase1_scope_alignment.sql` *(Phase 1: `profile_courses`, `profile_interests`, atomic `update_my_profile`, `list_active_clubs`, and `US-11` backend restrictions)*
+6. `supabase/seed/dev_clubs.sql` *(Idempotent demo seed for the 4 official categories: Movie, Engineering, Sports, Medical)*
+7. `supabase/seed/dev_study_groups.sql` *(Optional: sample study groups with relative dates)*
 
 ### 4. Supabase Auth Configuration
-In your Supabase Dashboard:
-- Under **Authentication** → **URL Configuration**:
-  - Set **Site URL** to: `http://localhost:5173`
-  - Add to **Redirect URLs**: `http://localhost:5173/**`
-- Under **Authentication** → **Providers** → **Email**:
-  - Toggle **Confirm email** OFF for immediate local testing, or leave ON to test verification emails.
+- Under **Authentication → URL Configuration**:
+  - Set **Site URL** to `http://localhost:5173` and add `http://localhost:5173/**` to **Redirect URLs**.
+- Under **Authentication → Providers → Email**:
+  - Toggle **Confirm email** OFF for immediate local prototype testing, or leave ON to test verification emails.
 
-### 5. Running the App
+### 5. Running & Testing
 ```bash
-npm run dev
-```
-Open [http://localhost:5173](http://localhost:5173) in your browser.
-
----
-
-## Secure Administrator Bootstrap
-Elevated roles are stored in the protected `admins` table, which has no public or client write policies. To designate your account as an initial administrator:
-```sql
-insert into public.admins (user_id)
-select id from auth.users where email = 'your-email@example.com';
-```
-Once granted, the **Admin** link will automatically appear in your top navigation.
-
----
-
-## Running Tests
-```bash
-# Run unit and component test suites (22 tests)
-npm test
-
-# Typecheck and production build
-npm run build
+npm run dev        # Start local dev server at http://localhost:5173
+npm run typecheck  # TypeScript check
+npm test           # Run Vitest unit, UI, and (when configured) live RLS suites
+npm run build      # Production build
 ```
 
 ---
 
 ## Project Documentation
-- [docs/DEMO_SCRIPT.md](docs/DEMO_SCRIPT.md) — Live demonstration walkthrough for presentations.
-- [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) — Architectural overview, data model, and concurrency guarantees.
-- [docs/PERMISSIONS.md](docs/PERMISSIONS.md) — Comprehensive RBAC & RLS permissions matrix.
+- [docs/REQUIREMENTS_TRACEABILITY.md](docs/REQUIREMENTS_TRACEABILITY.md) — Phase 1 requirement & NFR traceability matrix.
+- [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) — Architectural overview, normalized profile schema, and concurrency design.
+- [docs/PERMISSIONS.md](docs/PERMISSIONS.md) — RBAC, RLS, and RPC permissions matrix.
 - [docs/TESTING.md](docs/TESTING.md) — Automated test inventory and manual verification checklist.
-- [docs/KNOWN_LIMITATIONS.md](docs/KNOWN_LIMITATIONS.md) — Known prototype boundaries and future roadmap.
-- [AI_USAGE.md](AI_USAGE.md) — Documentation of AI tools and verification procedures.
+- [docs/KNOWN_LIMITATIONS.md](docs/KNOWN_LIMITATIONS.md) — Prototype boundaries, implementation limits, and deferred scope.
+- [docs/DEMO_SCRIPT.md](docs/DEMO_SCRIPT.md) — Live demonstration walkthrough.
+- [AI_USAGE.md](AI_USAGE.md) — Documentation of AI assistance and verification log.

@@ -25,8 +25,8 @@ export default function LeaderDashboard() {
     <div>
       <h1 className="text-2xl font-bold">Club leader dashboard</h1>
       <p className="mt-1 text-sm text-slate-600">
-        Open a club to edit its description, post announcements and manage
-        members.
+        Open a club to edit its description and publish or manage club
+        announcements.
       </p>
       <ul
         className="mt-6 grid gap-4 sm:grid-cols-2"

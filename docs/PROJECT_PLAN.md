@@ -1,33 +1,22 @@
-# UKH Connect - Project Plan & Status
+# UKH Connect — Prototype Roadmap & Status
 
-- **Phase 1: Foundation (Done)**
-  - Project scaffolding (React + Vite + Tailwind + TypeScript)
-  - Auth flows (Register, Login, Logout, Password reset)
-  - Profile view and edit (display name, department, year of study)
-  - Security migration 0001 (triggers, RLS policies, column-level grants)
+## Foundational Prototype Milestones (Completed)
+- **Foundation & Cinematic Campus Shell**: React 19 + TypeScript + Vite + Tailwind CSS v4 scaffold, photorealistic UKH campus landing & spatial glass authentication (`/` · `/login` · `/register` · `/forgot-password` · `/update-password` · `/about`), and migration `0001_foundation.sql`.
+- **Clubs, Study Groups & Dashboards Baseline**: Initial clubs/announcements (`0002_clubs.sql`), study groups with `FOR UPDATE` seat locking and `Asia/Baghdad` display (`0003_study_groups.sql`), and student/leader/admin dashboards (`0004_admin_and_dashboard.sql`).
 
-- **Phase 2: Clubs & Announcements (Done & Pushed to GitHub)**
-  - Club directory with search and category filters
-  - Club detail page with assigned leaders
-  - Instant join/leave with leadership retention constraints
-  - Club announcements (member-restricted reading, leader publishing)
-  - Leader dashboard and management controls
-  - Security migration 0002 & dev demo clubs seed
+---
 
-- **Phase 3: Study Groups (Done)**
-  - Study group creation (atomic group + organizer membership)
-  - Discovery directory with filters: Topic, Club association, Availability, and Tabs (Upcoming, Past, Cancelled)
-  - Safe joining/leaving with atomic backend capacity enforcement (`FOR UPDATE` row locking)
-  - Group detail page with participant list privacy (visible only to participants)
-  - Organizer controls (edit details, cancel group, remove participant)
-  - Club-linked groups (require club membership)
-  - Asia/Baghdad timezone display everywhere
-  - Security migration 0003 & dev demo study groups seed
+## Official Scope Alignment Roadmap
 
-- **Phase 4: Integration & Dashboards (Next)**
-  - Unified student dashboard combining joined clubs, announcements, and upcoming study sessions
-  - Minimal admin interface (system counts, club creation, leader assignment)
-  - Responsive polish and accessibility checks
+### Phase 1 — Functional Scope Alignment (Completed in Code; Migration `0005` Ready)
+- **`US-02` Complete Student Profile Management**:
+  - Normalized `profile_courses` and `profile_interests` tables + RLS + atomic `update_my_profile` RPC (`0005_phase1_scope_alignment.sql`).
+  - Controlled tag-based courses & interests editor on `/account/edit`, structured sections on `/account`, and protected peer student profile page at `/profiles/:id` with strict email privacy (`NFR-07`).
+- **`US-03` Active-Only Club Discovery Directory**:
+  - Dedicated `list_active_clubs` discovery path excluding archived clubs (`US-03 AC2`), official demonstration categories (*Movie*, *Engineering*, *Sports*, *Medical*) in `dev_clubs.sql`, and **Reset filters** empty-state handling (`US-03 AC3`).
+- **`US-11` Removal of Deferred Club Member Management**:
+  - Removed club-leader member roster and remove-member UI from `ClubDetail` and `LeaderDashboard`, and restricted `club_memberships` `SELECT` RLS and `remove_club_member` RPC in `0005_phase1_scope_alignment.sql` while keeping `US-04`, `US-05`, `US-06`, `US-10`, and `US-13` intact.
 
-- **Phase 5: Release Preparation**
-  - Final end-to-end rehearsal and deployment readiness.
+### Later Phases (Not Started — Out of Scope for Phase 1)
+- **Phase 2**: Study-group lifecycle alignment (`Open`, `Full`, `Cancelled`, `Past`, `Archived`), five-way concurrent final-seat verification (`NFR-02`), and any remaining `Asia/Baghdad` edge-case audits (`NFR-04`).
+- **Phase 3**: Administrator leadership removal UI (`US-13`), direct content moderation (`US-14` hide announcement / cancel inappropriate group without a student report queue), and full 100-query `NFR-01` timing benchmark.
