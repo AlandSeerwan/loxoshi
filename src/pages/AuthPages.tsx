@@ -1,11 +1,19 @@
-import { useState, type FormEvent } from 'react'
+import { useState, type FormEvent, type ReactNode } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
+import { motion } from 'framer-motion'
+import { AlertCircle, ArrowLeft, CheckCircle2, Lock, Mail, User as UserIcon } from 'lucide-react'
 import { supabase, isConfigured } from '../lib/supabase'
 import { loginSchema, registerSchema } from '../lib/schemas'
-import { Field, Notice, inputCls, btnCls } from '../components/ui'
 import { useAuth } from '../lib/auth'
+import { useCampus } from '../campus/CampusContext'
 
 type Errors = Record<string, string>
+
+const spatialInputCls =
+  'w-full rounded-xl border border-white/18 bg-white/10 px-3.5 py-2.5 text-sm text-white placeholder:text-white/45 shadow-2xs transition duration-150 focus:border-white/55 focus:bg-white/15 focus:outline-none focus:ring-3 focus:ring-white/15 aria-[invalid=true]:border-red-300/80 aria-[invalid=true]:ring-red-400/20'
+
+const spatialPrimaryBtnCls =
+  'w-full inline-flex items-center justify-center gap-2 rounded-xl bg-white px-4 py-2.5 text-sm font-semibold text-slate-950 shadow-xs transition-all duration-150 hover:bg-white/92 active:scale-[0.99] disabled:opacity-55 disabled:pointer-events-none cursor-pointer'
 
 function useForm() {
   const [errors, setErrors] = useState<Errors>({})
@@ -21,8 +29,178 @@ function fieldErrors(issues: { path: PropertyKey[]; message: string }[]): Errors
   return out
 }
 
+function formatAuthError(message: string, fallback?: string) {
+  if (/failed to fetch|networkerror|load failed/i.test(message)) {
+    return 'Unable to reach the authentication server right now. Check your Supabase project status or connection and try again.'
+  }
+  return fallback ?? message
+}
+
+function GlassField({
+  id,
+  label,
+  error,
+  children,
+}: {
+  id: string
+  label: string
+  error?: string
+  children: ReactNode
+}) {
+  return (
+    <div className="mb-4">
+      <label htmlFor={id} className="mb-1.5 block text-xs font-medium text-white/85">
+        {label}
+      </label>
+      {children}
+      {error && (
+        <p
+          id={`${id}-error`}
+          role="alert"
+          className="mt-1.5 flex items-center gap-1.5 text-xs font-medium text-red-200"
+        >
+          <AlertCircle className="h-3.5 w-3.5 shrink-0 text-red-300" aria-hidden="true" />
+          <span>{error}</span>
+        </p>
+      )}
+    </div>
+  )
+}
+
+function GlassNotice({ kind, children }: { kind: 'error' | 'success'; children: ReactNode }) {
+  const isError = kind === 'error'
+  return (
+    <div
+      role={isError ? 'alert' : 'status'}
+      className={`mb-4 flex items-start gap-2.5 rounded-xl border p-3.5 text-xs font-medium leading-relaxed ${
+        isError
+          ? 'border-red-300/35 bg-red-950/45 text-red-100'
+          : 'border-emerald-300/35 bg-emerald-950/45 text-emerald-100'
+      }`}
+    >
+      {isError ? (
+        <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-red-300" aria-hidden="true" />
+      ) : (
+        <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-300" aria-hidden="true" />
+      )}
+      <div className="flex-1">{children}</div>
+    </div>
+  )
+}
+
 function ConfigWarning() {
-  return isConfigured ? null : <Notice kind="error">Supabase is not configured. Copy .env.example to .env.local.</Notice>
+  return isConfigured ? null : (
+    <GlassNotice kind="error">
+      Supabase is not configured. Copy .env.example to .env.local.
+    </GlassNotice>
+  )
+}
+
+function AuthSheet({
+  activeTab,
+  title,
+  subtitle,
+  children,
+}: {
+  activeTab?: 'login' | 'register'
+  title: string
+  subtitle: string
+  children: ReactNode
+}) {
+  const campus = useCampus()
+  const ready = campus ? campus.authPanelReady : true
+  const reducedMotion = campus?.reducedMotion ?? false
+
+  return (
+    <div
+      onClick={() => {
+        if (campus && !ready) campus.hurryToAuth()
+      }}
+      className="mx-auto flex w-full max-w-[404px] flex-1 flex-col items-center justify-center py-4"
+    >
+      <motion.div
+        initial={reducedMotion ? false : { opacity: 0, y: 16, scale: 0.985 }}
+        animate={ready ? { opacity: 1, y: 0, scale: 1 } : { opacity: 0, y: 16, scale: 0.985 }}
+        transition={{ duration: reducedMotion ? 0.01 : 0.48, ease: [0.22, 1, 0.36, 1] }}
+        className={`w-full ${ready ? 'pointer-events-auto' : 'pointer-events-none'}`}
+      >
+        {/* Return pill — smoothly reverses the camera flight back to the aerial overview */}
+        {campus && (
+          <div className="mb-3 flex justify-start">
+            <Link
+              to="/"
+              className="glass-pill inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-medium text-white/90 transition-all hover:bg-white/16 hover:text-white"
+            >
+              <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
+              Back to campus
+            </Link>
+          </div>
+        )}
+
+        {/* Translucent Frosted-Glass Panel — real UKH entrance remains visible behind */}
+        <div className="glass-auth-panel w-full rounded-[24px] p-6 text-white sm:p-7">
+          <div className="mb-5 flex items-center gap-3">
+            <div className="flex h-9.5 w-9.5 shrink-0 items-center justify-center rounded-xl bg-white/95 p-1.5 shadow-2xs">
+              <img
+                src="/ukh-logo.png"
+                alt="UKH Emblem"
+                className="h-full w-auto object-contain"
+              />
+            </div>
+            <div>
+              <h1 className="text-xl font-semibold tracking-[-0.02em] text-white leading-tight">
+                {title}
+              </h1>
+              <p className="mt-0.5 text-xs text-white/68">{subtitle}</p>
+            </div>
+          </div>
+
+          {/* Seamless Login / Sign Up Switcher — keeps current entrance view without replaying flight */}
+          {activeTab && (
+            <div
+              role="tablist"
+              aria-label="Authentication mode"
+              className="mb-5 grid grid-cols-2 rounded-xl border border-white/12 bg-black/20 p-1"
+            >
+              <Link
+                to="/login"
+                role="tab"
+                aria-selected={activeTab === 'login'}
+                className={`rounded-lg py-1.5 text-center text-xs font-semibold transition-all duration-200 ${
+                  activeTab === 'login'
+                    ? 'bg-white text-slate-950 shadow-2xs'
+                    : 'text-white/72 hover:text-white'
+                }`}
+              >
+                Log in
+              </Link>
+              <Link
+                to="/register"
+                role="tab"
+                aria-selected={activeTab === 'register'}
+                className={`rounded-lg py-1.5 text-center text-xs font-semibold transition-all duration-200 ${
+                  activeTab === 'register'
+                    ? 'bg-white text-slate-950 shadow-2xs'
+                    : 'text-white/72 hover:text-white'
+                }`}
+              >
+                Sign up
+              </Link>
+            </div>
+          )}
+
+          <motion.div
+            key={activeTab ?? title}
+            initial={reducedMotion ? false : { opacity: 0, y: 5 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.2, ease: 'easeOut' }}
+          >
+            {children}
+          </motion.div>
+        </div>
+      </motion.div>
+    </div>
+  )
 }
 
 export function Login() {
@@ -37,38 +215,99 @@ export function Login() {
     const fd = new FormData(e.currentTarget)
     const parsed = loginSchema.safeParse({ email: fd.get('email'), password: fd.get('password') })
     if (!parsed.success) return f.setErrors(fieldErrors(parsed.error.issues))
-    f.setErrors({}); f.setFormError(''); f.setBusy(true)
+    f.setErrors({})
+    f.setFormError('')
+    f.setBusy(true)
     const { error } = await supabase.auth.signInWithPassword(parsed.data)
     f.setBusy(false)
     if (error) {
-      f.setFormError(error.message === 'Email not confirmed'
-        ? 'Please confirm your email first. Check your inbox for the verification link.'
-        : 'Incorrect email or password.')
+      f.setFormError(
+        error.message === 'Email not confirmed'
+          ? 'Please confirm your email first. Check your inbox for the verification link.'
+          : formatAuthError(error.message, 'Incorrect email or password.'),
+      )
       return
     }
     nav(from, { replace: true })
   }
 
   return (
-    <div className="mx-auto max-w-sm rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
-      <h1 className="mb-4 text-2xl font-bold">Log in</h1>
+    <AuthSheet
+      activeTab="login"
+      title="Welcome back"
+      subtitle="Sign in to access UKHConnect clubs and study groups"
+    >
       <ConfigWarning />
-      {user && <Notice kind="success">You are already signed in. <Link className="underline" to="/dashboard">Go to dashboard</Link></Notice>}
-      {f.formError && <Notice kind="error">{f.formError}</Notice>}
+      {user && (
+        <GlassNotice kind="success">
+          You are already signed in.{' '}
+          <Link className="font-semibold underline" to="/dashboard">
+            Go to dashboard
+          </Link>
+        </GlassNotice>
+      )}
+      {f.formError && <GlassNotice kind="error">{f.formError}</GlassNotice>}
+
       <form onSubmit={onSubmit} noValidate>
-        <Field id="email" label="Email" error={f.errors.email}>
-          <input id="email" name="email" type="email" autoComplete="email" className={inputCls} aria-invalid={!!f.errors.email} aria-describedby={f.errors.email ? 'email-error' : undefined} />
-        </Field>
-        <Field id="password" label="Password" error={f.errors.password}>
-          <input id="password" name="password" type="password" autoComplete="current-password" className={inputCls} aria-invalid={!!f.errors.password} aria-describedby={f.errors.password ? 'password-error' : undefined} />
-        </Field>
-        <button className={btnCls} disabled={f.busy}>{f.busy ? 'Logging in…' : 'Log in'}</button>
+        <GlassField id="email" label="Email" error={f.errors.email}>
+          <div className="relative">
+            <Mail
+              className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-white/50"
+              aria-hidden="true"
+            />
+            <input
+              id="email"
+              name="email"
+              type="email"
+              autoComplete="email"
+              placeholder="student@ukh.edu.krd"
+              className={`${spatialInputCls} pl-9.5`}
+              aria-invalid={!!f.errors.email}
+              aria-describedby={f.errors.email ? 'email-error' : undefined}
+            />
+          </div>
+        </GlassField>
+
+        <GlassField id="password" label="Password" error={f.errors.password}>
+          <div className="relative">
+            <Lock
+              className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-white/50"
+              aria-hidden="true"
+            />
+            <input
+              id="password"
+              name="password"
+              type="password"
+              autoComplete="current-password"
+              placeholder="Enter your password"
+              className={`${spatialInputCls} pl-9.5`}
+              aria-invalid={!!f.errors.password}
+              aria-describedby={f.errors.password ? 'password-error' : undefined}
+            />
+          </div>
+        </GlassField>
+
+        <div className="mb-4 flex justify-end">
+          <Link
+            className="text-xs font-medium text-white/75 transition hover:text-white hover:underline"
+            to="/forgot-password"
+          >
+            Forgot password?
+          </Link>
+        </div>
+
+        <button className={spatialPrimaryBtnCls} disabled={f.busy}>
+          {f.busy ? 'Logging in…' : 'Log in'}
+        </button>
       </form>
-      <p className="mt-4 text-sm">
-        <Link className="underline" to="/forgot-password">Forgot password?</Link> ·{' '}
-        <Link className="underline" to="/register">Create account</Link>
+
+      <p className="mt-5 text-center text-xs text-white/68">
+        New to UKHConnect?{' '}
+        <Link className="font-semibold text-white hover:underline" to="/register">
+          Create an account
+        </Link>
       </p>
-    </div>
+    </AuthSheet>
   )
 }
 
@@ -80,10 +319,15 @@ export function Register() {
     e.preventDefault()
     const fd = new FormData(e.currentTarget)
     const parsed = registerSchema.safeParse({
-      displayName: fd.get('displayName'), email: fd.get('email'), password: fd.get('password'),
+      displayName: fd.get('displayName'),
+      email: fd.get('email'),
+      password: fd.get('password'),
     })
     if (!parsed.success) return f.setErrors(fieldErrors(parsed.error.issues))
-    f.setErrors({}); f.setFormError(''); f.setInfo(''); f.setBusy(true)
+    f.setErrors({})
+    f.setFormError('')
+    f.setInfo('')
+    f.setBusy(true)
     const { data, error } = await supabase.auth.signUp({
       email: parsed.data.email,
       password: parsed.data.password,
@@ -93,37 +337,95 @@ export function Register() {
       },
     })
     f.setBusy(false)
-    if (error) return f.setFormError(error.message)
-    // Supabase returns a user with no identities when the email is already registered.
+    if (error) return f.setFormError(formatAuthError(error.message))
     if (data.user && data.user.identities?.length === 0) {
-      return f.setFormError('That email may already be registered. Try logging in or resetting your password.')
+      return f.setFormError(
+        'That email may already be registered. Try logging in or resetting your password.',
+      )
     }
-    // Session present => email confirmation is OFF in the Supabase project.
     if (data.session) nav('/account/edit', { replace: true })
-    // No session => confirmation is ON: the user must click the emailed link first.
     else f.setInfo('Account created. Check your email for a confirmation link, then log in.')
   }
 
   return (
-    <div className="mx-auto max-w-sm rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
-      <h1 className="mb-4 text-2xl font-bold">Create an account</h1>
+    <AuthSheet
+      activeTab="register"
+      title="Join UKHConnect"
+      subtitle="Create your student profile for clubs and study groups"
+    >
       <ConfigWarning />
-      {f.formError && <Notice kind="error">{f.formError}</Notice>}
-      {f.info && <Notice kind="success">{f.info}</Notice>}
+      {f.formError && <GlassNotice kind="error">{f.formError}</GlassNotice>}
+      {f.info && <GlassNotice kind="success">{f.info}</GlassNotice>}
+
       <form onSubmit={onSubmit} noValidate>
-        <Field id="displayName" label="Display name" error={f.errors.displayName}>
-          <input id="displayName" name="displayName" autoComplete="nickname" className={inputCls} aria-invalid={!!f.errors.displayName} aria-describedby={f.errors.displayName ? 'displayName-error' : undefined} />
-        </Field>
-        <Field id="email" label="Email" error={f.errors.email}>
-          <input id="email" name="email" type="email" autoComplete="email" className={inputCls} aria-invalid={!!f.errors.email} aria-describedby={f.errors.email ? 'email-error' : undefined} />
-        </Field>
-        <Field id="password" label="Password (min. 8 characters)" error={f.errors.password}>
-          <input id="password" name="password" type="password" autoComplete="new-password" className={inputCls} aria-invalid={!!f.errors.password} aria-describedby={f.errors.password ? 'password-error' : undefined} />
-        </Field>
-        <button className={btnCls} disabled={f.busy}>{f.busy ? 'Creating account…' : 'Register'}</button>
+        <GlassField id="displayName" label="Display name" error={f.errors.displayName}>
+          <div className="relative">
+            <UserIcon
+              className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-white/50"
+              aria-hidden="true"
+            />
+            <input
+              id="displayName"
+              name="displayName"
+              autoComplete="nickname"
+              placeholder="e.g. Arya Kareem"
+              className={`${spatialInputCls} pl-9.5`}
+              aria-invalid={!!f.errors.displayName}
+              aria-describedby={f.errors.displayName ? 'displayName-error' : undefined}
+            />
+          </div>
+        </GlassField>
+
+        <GlassField id="email" label="Email" error={f.errors.email}>
+          <div className="relative">
+            <Mail
+              className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-white/50"
+              aria-hidden="true"
+            />
+            <input
+              id="email"
+              name="email"
+              type="email"
+              autoComplete="email"
+              placeholder="student@ukh.edu.krd"
+              className={`${spatialInputCls} pl-9.5`}
+              aria-invalid={!!f.errors.email}
+              aria-describedby={f.errors.email ? 'email-error' : undefined}
+            />
+          </div>
+        </GlassField>
+
+        <GlassField id="password" label="Password (min. 8 characters)" error={f.errors.password}>
+          <div className="relative">
+            <Lock
+              className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-white/50"
+              aria-hidden="true"
+            />
+            <input
+              id="password"
+              name="password"
+              type="password"
+              autoComplete="new-password"
+              placeholder="At least 8 characters"
+              className={`${spatialInputCls} pl-9.5`}
+              aria-invalid={!!f.errors.password}
+              aria-describedby={f.errors.password ? 'password-error' : undefined}
+            />
+          </div>
+        </GlassField>
+
+        <button className={spatialPrimaryBtnCls} disabled={f.busy}>
+          {f.busy ? 'Creating account…' : 'Create account'}
+        </button>
       </form>
-      <p className="mt-4 text-sm">Already registered? <Link className="underline" to="/login">Log in</Link></p>
-    </div>
+
+      <p className="mt-5 text-center text-xs text-white/68">
+        Already registered?{' '}
+        <Link className="font-semibold text-white hover:underline" to="/login">
+          Log in
+        </Link>
+      </p>
+    </AuthSheet>
   )
 }
 
@@ -134,29 +436,56 @@ export function ForgotPassword() {
     e.preventDefault()
     const email = String(new FormData(e.currentTarget).get('email') ?? '').trim()
     if (!/^\S+@\S+\.\S+$/.test(email)) return f.setErrors({ email: 'Enter a valid email' })
-    f.setErrors({}); f.setFormError(''); f.setBusy(true)
+    f.setErrors({})
+    f.setFormError('')
+    f.setBusy(true)
     const { error } = await supabase.auth.resetPasswordForEmail(email, {
       redirectTo: `${window.location.origin}/update-password`,
     })
     f.setBusy(false)
-    if (error) return f.setFormError(error.message)
-    // Same message whether or not the account exists.
+    if (error) return f.setFormError(formatAuthError(error.message))
     f.setInfo('If that email has an account, a reset link has been sent.')
   }
 
   return (
-    <div className="mx-auto max-w-sm rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
-      <h1 className="mb-4 text-2xl font-bold">Reset password</h1>
-      {f.formError && <Notice kind="error">{f.formError}</Notice>}
-      {f.info && <Notice kind="success">{f.info}</Notice>}
+    <AuthSheet
+      title="Reset password"
+      subtitle="We will send a secure recovery link to your email"
+    >
+      {f.formError && <GlassNotice kind="error">{f.formError}</GlassNotice>}
+      {f.info && <GlassNotice kind="success">{f.info}</GlassNotice>}
+
       <form onSubmit={onSubmit} noValidate>
-        <Field id="email" label="Email" error={f.errors.email}>
-          <input id="email" name="email" type="email" autoComplete="email" className={inputCls} aria-invalid={!!f.errors.email} />
-        </Field>
-        <button className={btnCls} disabled={f.busy}>{f.busy ? 'Sending…' : 'Send reset link'}</button>
+        <GlassField id="email" label="Email" error={f.errors.email}>
+          <div className="relative">
+            <Mail
+              className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-white/50"
+              aria-hidden="true"
+            />
+            <input
+              id="email"
+              name="email"
+              type="email"
+              autoComplete="email"
+              placeholder="student@ukh.edu.krd"
+              className={`${spatialInputCls} pl-9.5`}
+              aria-invalid={!!f.errors.email}
+            />
+          </div>
+        </GlassField>
+
+        <button className={spatialPrimaryBtnCls} disabled={f.busy}>
+          {f.busy ? 'Sending…' : 'Send reset link'}
+        </button>
       </form>
-      <p className="mt-4 text-sm"><Link className="underline" to="/login">Back to log in</Link></p>
-    </div>
+
+      <p className="mt-5 text-center text-xs text-white/68">
+        Remembered your password?{' '}
+        <Link className="font-semibold text-white hover:underline" to="/login">
+          Back to log in
+        </Link>
+      </p>
+    </AuthSheet>
   )
 }
 
@@ -169,32 +498,54 @@ export function UpdatePassword() {
     e.preventDefault()
     const pw = String(new FormData(e.currentTarget).get('password') ?? '')
     if (pw.length < 8) return f.setErrors({ password: 'Password must be at least 8 characters' })
-    f.setErrors({}); f.setFormError(''); f.setBusy(true)
+    f.setErrors({})
+    f.setFormError('')
+    f.setBusy(true)
     const { error } = await supabase.auth.updateUser({ password: pw })
     f.setBusy(false)
-    if (error) return f.setFormError(error.message)
+    if (error) return f.setFormError(formatAuthError(error.message))
     nav('/account', { replace: true })
   }
 
   if (!loading && !user) {
     return (
-      <div className="mx-auto max-w-sm rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
-        <Notice kind="error">This reset link is invalid or has expired.</Notice>
-        <Link className="underline" to="/forgot-password">Request a new link</Link>
-      </div>
+      <AuthSheet title="Link expired" subtitle="This password recovery link is no longer valid">
+        <GlassNotice kind="error">This reset link is invalid or has expired.</GlassNotice>
+        <Link className={`${spatialPrimaryBtnCls} mt-2`} to="/forgot-password">
+          Request a new link
+        </Link>
+      </AuthSheet>
     )
   }
+
   return (
-    <div className="mx-auto max-w-sm rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
-      <h1 className="mb-4 text-2xl font-bold">Choose a new password</h1>
-      {f.formError && <Notice kind="error">{f.formError}</Notice>}
+    <AuthSheet
+      title="Choose a new password"
+      subtitle="Update your UKHConnect account credentials"
+    >
+      {f.formError && <GlassNotice kind="error">{f.formError}</GlassNotice>}
       <form onSubmit={onSubmit} noValidate>
-        <Field id="password" label="New password (min. 8 characters)" error={f.errors.password}>
-          <input id="password" name="password" type="password" autoComplete="new-password" className={inputCls} aria-invalid={!!f.errors.password} />
-        </Field>
-        <button className={btnCls} disabled={f.busy}>{f.busy ? 'Saving…' : 'Update password'}</button>
+        <GlassField id="password" label="New password (min. 8 characters)" error={f.errors.password}>
+          <div className="relative">
+            <Lock
+              className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-white/50"
+              aria-hidden="true"
+            />
+            <input
+              id="password"
+              name="password"
+              type="password"
+              autoComplete="new-password"
+              placeholder="At least 8 characters"
+              className={`${spatialInputCls} pl-9.5`}
+              aria-invalid={!!f.errors.password}
+            />
+          </div>
+        </GlassField>
+        <button className={spatialPrimaryBtnCls} disabled={f.busy}>
+          {f.busy ? 'Saving…' : 'Update password'}
+        </button>
       </form>
-    </div>
+    </AuthSheet>
   )
 }
-

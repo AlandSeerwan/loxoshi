@@ -1,20 +1,33 @@
-import { Link, NavLink, Outlet } from 'react-router-dom'
+import { Link, Outlet, useLocation } from 'react-router-dom'
 import { useAuth } from '../lib/auth'
 import { AppHeader, AppSidebar, SidebarProvider } from './Sidebar'
+import PublicExperienceShell from './PublicExperienceShell'
 
-const publicLinkCls = ({ isActive }: { isActive: boolean }) =>
-  `rounded-lg px-3 py-1.5 text-xs sm:text-sm font-medium transition-all ${
-    isActive ? 'bg-slate-100 text-slate-900 font-semibold' : 'text-slate-600 hover:text-slate-900'
-  }`
+const CINEMATIC_PATHS = new Set([
+  '/',
+  '/login',
+  '/register',
+  '/forgot-password',
+  '/update-password',
+])
 
 export default function Layout() {
   const { user } = useAuth()
+  const { pathname } = useLocation()
+
+  // Public cinematic 3D campus shell stays mounted continuously across Landing, Auth, and public About
+  const useCinematicShell =
+    CINEMATIC_PATHS.has(pathname) || (!user && pathname === '/about')
+
+  if (useCinematicShell) {
+    return <PublicExperienceShell />
+  }
 
   // Authenticated Application Shell (Sidebar + Inset Layout)
   if (user) {
     return (
       <SidebarProvider>
-        <div className="flex min-h-screen bg-slate-50 text-slate-900">
+        <div className="flex min-h-screen bg-[#f6f8fb] text-slate-900">
           <AppSidebar />
           <div className="flex flex-1 flex-col overflow-hidden">
             <AppHeader />
@@ -23,9 +36,11 @@ export default function Layout() {
                 <Outlet />
               </div>
             </main>
-            <footer className="border-t border-slate-200 bg-white/50 py-4 text-center text-xs text-slate-500">
-              UKH Connect — Student Prototype · University of Kurdistan Hewlêr ·{' '}
-              <Link to="/about" className="hover:underline">Disclaimer</Link>
+            <footer className="border-t border-slate-200/80 bg-white/60 py-4 text-center text-xs text-slate-500 backdrop-blur-xs">
+              UKHConnect — Student Prototype · University of Kurdistan Hewlêr ·{' '}
+              <Link to="/about" className="hover:text-slate-800 hover:underline">
+                Disclaimer
+              </Link>
             </footer>
           </div>
         </div>
@@ -33,45 +48,6 @@ export default function Layout() {
     )
   }
 
-  // Public Landing / Auth Layout
-  return (
-    <div className="flex min-h-screen flex-col bg-slate-50">
-      <header className="sticky top-0 z-30 border-b border-slate-200 bg-white/95 px-4 py-3 backdrop-blur-md sm:px-6">
-        <div className="mx-auto flex max-w-6xl items-center justify-between">
-          <Link to="/" className="flex items-center gap-2.5">
-            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-white p-1 shadow-xs ring-1 ring-slate-200">
-              <img src="/ukh-logo.png" alt="UKH Logo" className="h-full w-auto object-contain" />
-            </div>
-            <span className="text-base font-bold text-slate-900 tracking-tight">
-              UKH Connect
-            </span>
-          </Link>
-
-          <nav aria-label="Public Navigation" className="flex items-center gap-2">
-            <NavLink to="/about" className={publicLinkCls}>
-              About
-            </NavLink>
-            <NavLink to="/login" className={publicLinkCls}>
-              Log in
-            </NavLink>
-            <Link
-              to="/register"
-              className="rounded-lg bg-navy-900 px-3.5 py-1.5 text-xs font-semibold text-white shadow-xs hover:bg-navy-800 transition"
-            >
-              Register
-            </Link>
-          </nav>
-        </div>
-      </header>
-
-      <main id="main" className="mx-auto w-full max-w-6xl flex-1 px-4 py-8 sm:px-6">
-        <Outlet />
-      </main>
-
-      <footer className="border-t border-slate-200 bg-white py-6 text-center text-xs text-slate-500">
-        UKH Connect is an educational student project. Not an official University of Kurdistan Hewlêr service.{' '}
-        <Link to="/about" className="hover:underline">About & Disclaimer</Link>
-      </footer>
-    </div>
-  )
+  // Fallback for any other public route (e.g. /access-denied or 404)
+  return <PublicExperienceShell />
 }
