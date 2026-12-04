@@ -154,6 +154,7 @@ describe('US-02 Account, EditProfile & StudentProfile views', () => {
     )
 
     const nameInput = await screen.findByLabelText('Display name')
+    await waitFor(() => expect(nameInput).toHaveValue('Arya'))
     await userEvent.clear(nameInput)
     await userEvent.type(nameInput, '  Arya   Kareem  ')
 
